@@ -9,24 +9,21 @@
 
 **AskMirror** looks at how you use Codex and Claude Code. Pick a week, 30 days or 90 days and see how often you asked a question, corrected an answer or handed off a task.
 
-![Sample journal comparing learning and delegating, followed by daily message counts](preview-en.png)
-
-In this example, **61 questions and 18 corrections** count toward learning. **60 tasks** count toward delegation. Seven other or unresolved messages sit outside both shares, so the percentages use 139 of the 146 messages.
-
 ## Quick start
 
-[Download the offline demo](https://github.com/YangSuoze/askmirror/releases/latest/download/demo.html) and open it in your browser. It uses synthetic counts and requires no installation or credentials.
+### 1. Install AskMirror
 
 Install with [uv](https://docs.astral.sh/uv/) on macOS, Linux or Windows. No Git required.
 
 ```sh
 uv tool install https://github.com/YangSuoze/askmirror/releases/download/v0.4.0/askmirror-0.4.0-py3-none-any.whl
-askmirror report --demo --lang en
 ```
 
-Already have Python 3.9+? [Download askmirror.pyz](https://github.com/YangSuoze/askmirror/releases/latest/download/askmirror.pyz). Run `python3 askmirror.pyz report --demo --lang en` from your downloads directory. Replace `askmirror` in subsequent commands with `python3 askmirror.pyz` or `py -3 askmirror.pyz` on Windows. [All downloads and checksums](https://github.com/YangSuoze/askmirror/releases/latest)
+Already have Python 3.9+? [Download askmirror.pyz](https://github.com/YangSuoze/askmirror/releases/latest/download/askmirror.pyz). From your downloads directory, replace `askmirror` in the commands below with `python3 askmirror.pyz` or `py -3 askmirror.pyz` on Windows. [All downloads and checksums](https://github.com/YangSuoze/askmirror/releases/latest)
 
-### Choose a classifier
+### 2. Enable message tracking
+
+Choose one service and run its setup command. To configure just one client, replace `both` with `codex` or `claude`.
 
 | Service | Prerequisite | Enable for both clients |
 | --- | --- | --- |
@@ -35,11 +32,11 @@ Already have Python 3.9+? [Download askmirror.pyz](https://github.com/YangSuoze/
 | Anthropic | `ANTHROPIC_API_KEY` | `askmirror install both --provider anthropic` |
 | OpenAI-compatible API | API root, model and key | [Custom setup](guide.en.md#choose-a-classifier) |
 
-Replace `both` with `codex` or `claude` to configure each client separately. Restart and [review your hooks](guide.en.md#activate-the-hooks).
-
 > **Privacy and cost**　Local inference is the default. API mode sends the current message to your chosen service twice, with a third request for disagreements. These calls may incur charges. Only `--context` adds the previous turn in API mode. [Privacy and limitations](guide.en.md#privacy-and-limitations)
 
-### Open your journal
+### 3. Open your first report
+
+Restart your client and [review the hooks](guide.en.md#activate-the-hooks). AskMirror only records new submissions after activation. Send a message in Codex or Claude Code, wait for classification, then run the following commands.
 
 ```sh
 askmirror recent

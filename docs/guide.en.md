@@ -6,11 +6,10 @@
 
 ## Install
 
-Install the CLI from the release wheel with [uv](https://docs.astral.sh/uv/). The demo requires no model or credentials.
+Install the CLI from the release wheel with [uv](https://docs.astral.sh/uv/).
 
 ```sh
 uv tool install https://github.com/YangSuoze/askmirror/releases/download/v0.4.0/askmirror-0.4.0-py3-none-any.whl
-askmirror report --demo --lang en
 ```
 
 With Git installed, you can also install from source using `uv tool install git+https://github.com/YangSuoze/askmirror.git`.
@@ -57,7 +56,6 @@ Restart the client. In Codex use `/hooks` in the CLI or **Settings → Hooks** o
 ## Review
 
 ```sh
-askmirror report --demo --lang en
 askmirror report --lang en
 askmirror stats --days 30 --source codex --json
 askmirror recent --limit 10
@@ -66,9 +64,11 @@ askmirror label 12 correction
 askmirror status
 ```
 
+![Report layout with synthetic data](preview-en.png)
+
 The open book shows the balance between learning and delegating. Denser pages indicate a higher share. Choose a bar, tap the arrows next to the daily breakdown or use the arrow keys to inspect a day. Switch languages or toggle night mode in the header.
 
-The HTML snapshot includes daily totals by client for the entire local journal. Use its filters to explore 7, 30 or 90 days. Regenerate to see newer data. Demo mode uses only synthetic counts.
+The HTML snapshot includes daily totals by client for the entire local journal. Use its filters to explore 7, 30 or 90 days. Regenerate to see newer data.
 
 | Example | Label | Role |
 | --- | --- | --- |

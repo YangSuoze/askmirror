@@ -6,11 +6,10 @@
 
 ## 安装命令行工具
 
-用 [uv](https://docs.astral.sh/uv/) 安装 GitHub 上的发行包。可以先看模拟报告，无需模型或密钥。
+用 [uv](https://docs.astral.sh/uv/) 安装 GitHub 上的发行包。
 
 ```sh
 uv tool install https://github.com/YangSuoze/askmirror/releases/download/v0.4.0/askmirror-0.4.0-py3-none-any.whl
-askmirror report --demo
 ```
 
 已安装 Git 时，也可以直接从源码安装，执行 `uv tool install git+https://github.com/YangSuoze/askmirror.git`。
@@ -81,6 +80,8 @@ askmirror install both --provider ollama
 
 ## 读懂报告
 
+![复盘页布局，截图使用模拟数据](preview.png)
+
 展开的书对应 AI 的两种角色。左页越密，提问和纠正的占比越高。右页越密，交给 AI 执行的需求和命令占比越高。精确比例印在书页两侧，手机上显示在书页下方。
 
 按来源或时间筛选后，书页和每日分布会一起更新。选择柱子、点击日期旁的翻页按钮，或用左右方向键逐日查看。右上角可切换语言和日夜配色，不会改变原始记录。
@@ -92,7 +93,7 @@ askmirror status                       # 检查钩子配置、模型设置和最
 askmirror stats                        # 最近 7 个自然日，含今天
 askmirror stats --days 30 --source codex
 askmirror stats --all --json
-askmirror report --demo                # 预览模拟数据，不写入记录
+askmirror report                       # 打开自己的复盘报告
 askmirror report --no-open             # 只生成文件
 askmirror classify --source codex "能帮我加个测试吗？"  # 使用 Codex 配置，不写入记录
 askmirror recent --review              # 查看待复核原因
