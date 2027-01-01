@@ -1,5 +1,6 @@
 """Private SQLite journal. No conversation text, session ID or file path columns."""
 
+import hashlib
 import os
 import sqlite3
 from contextlib import contextmanager
@@ -72,13 +73,23 @@ def database(folder: Path):
         conn.close()
 
 
-def record(folder, source, label="review", method="processing"):
+def session_hint(session, num):
+    """Bind a live row to its session without a stable cross-message session identifier."""
+    return hashlib.sha256(f"{num}/{session}".encode("utf-8", "surrogatepass")).digest()
+
+
+def record(folder, source, label="review", method="processing", *, session=None):
     timestamp = datetime.now().astimezone().isoformat(timespec="seconds")
     with database(folder) as conn:
-        return conn.execute(
+        num = conn.execute(
             "INSERT INTO events(at,source,label,method) VALUES (?,?,?,?)",
             (timestamp, source, label, method),
         ).lastrowid
+        if isinstance(session, str) and session:
+            conn.execute("""CREATE TABLE IF NOT EXISTS live_hints (
+                         event_id INTEGER PRIMARY KEY REFERENCES events(id), hint BLOB NOT NULL)""")
+            conn.execute("INSERT INTO live_hints VALUES (?,?)", (num, session_hint(session, num)))
+        return num
 
 
 def complete(folder, event_id, decision, contextual):
@@ -105,7 +116,8 @@ def recent(folder, limit, review=False):
     with database(folder) as conn:
         return conn.execute(
             """SELECT id,at,source,label,method,contextual FROM events
-                             WHERE (?=0 OR label='review') ORDER BY id DESC LIMIT ?""",
+                             WHERE (?=0 OR label='review')
+                             ORDER BY julianday(at) DESC, id DESC LIMIT ?""",
             (int(review), limit),
         ).fetchall()
 
@@ -143,3 +155,51 @@ def summarize(rows):
         "executor": counts["task"],
         "teacher_pct": int(1000 * teacher / classified + 0.5) / 10 if classified else None,
     }
+
+
+def history_index(folder):
+    """Read without creating a data directory or upgrading an old journal on preview."""
+    path = folder / "events.sqlite3"
+    if path.is_symlink():
+        raise ValueError("Refusing to open a symlink as the journal.")
+    if not path.exists():
+        return set(), []
+    conn = sqlite3.connect(path.absolute().as_uri() + "?mode=ro", uri=True)
+    try:
+        conn.execute("BEGIN")
+        tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        if "events" not in tables:
+            return set(), []
+        seen = set()
+        query = "SELECT id,source,at,NULL FROM events"
+        if "live_hints" in tables:
+            query = "SELECT id,source,at,hint FROM events LEFT JOIN live_hints ON id=event_id"
+        if "history_keys" in tables:
+            seen = {r[0] for r in conn.execute("SELECT token FROM history_keys")}
+            query += " WHERE id NOT IN (SELECT event_id FROM history_keys)"
+        return seen, conn.execute(query).fetchall()
+    finally:
+        conn.close()
+
+
+def link_history(folder, matches):
+    # Additive so an existing v3 hook can keep working throughout an upgrade.
+    with database(folder) as conn:
+        conn.execute("""CREATE TABLE IF NOT EXISTS history_keys (
+                        token BLOB PRIMARY KEY NOT NULL,
+                        event_id INTEGER UNIQUE NOT NULL REFERENCES events(id))""")
+        conn.executemany("INSERT OR IGNORE INTO history_keys VALUES (?,?)", matches)
+
+
+def save_history(folder, token, at, source, decision, contextual):
+    """Commit identity and classification together. Interrupted imports can resume."""
+    with database(folder) as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        if conn.execute("SELECT 1 FROM history_keys WHERE token=?", (token,)).fetchone():
+            return False
+        num = conn.execute(
+            "INSERT INTO events(at,source,label,method,contextual) VALUES (?,?,?,?,?)",
+            (at, source, decision.label, decision.reason, int(contextual)),
+        ).lastrowid
+        conn.execute("INSERT INTO history_keys VALUES (?,?)", (token, num))
+        return True

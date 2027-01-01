@@ -2,14 +2,14 @@
 
 [返回首页](../README.md) · [English](guide.en.md) · [分类评测](../benchmarks/README.md)
 
-[安装命令行工具](#安装命令行工具) · [使用 API](#使用-api) · [本机模型](#使用本机-ollama) · [启用与验证](#启用与验证) · [统计口径](#统计口径) · [隐私与数据](#隐私与数据) · [更新与卸载](#更新与卸载)
+[安装命令行工具](#安装命令行工具) · [使用 API](#使用-api) · [本机模型](#使用本机-ollama) · [导入历史](#导入历史记录) · [启用与验证](#启用与验证) · [统计口径](#统计口径) · [隐私与数据](#隐私与数据) · [更新与卸载](#更新与卸载)
 
 ## 安装命令行工具
 
 用 [uv](https://docs.astral.sh/uv/) 安装 GitHub 上的发行包。
 
 ```sh
-uv tool install https://github.com/YangSuoze/askmirror/releases/download/v0.4.0/askmirror-0.4.0-py3-none-any.whl
+uv tool install https://github.com/YangSuoze/askmirror/releases/download/v0.5.0/askmirror-0.5.0-py3-none-any.whl
 ```
 
 已安装 Git 时，也可以直接从源码安装，执行 `uv tool install git+https://github.com/YangSuoze/askmirror.git`。
@@ -45,14 +45,14 @@ askmirror install claude --provider anthropic
 ```sh
 askmirror install both --provider openai-compatible \
   --base-url https://example.com/v1 --model YOUR_MODEL \
-  --key-env ASKMIRROR_API_KEY
+  --key-env ASKMIRROR_API_KEY --history 7
 ```
 
 填 API 根地址，程序会追加 `/chat/completions`。服务需支持 Bearer 认证和 `response_format`，默认 `json_object`，支持严格结构化输出时可加 `--response-format json_schema`。远程地址必须使用 HTTPS。本机回环地址允许 HTTP。请确认服务地址可信，地址中不要包含密钥。
 
-**费用和隐私**　API 模式会将当前消息原文发给所选服务，可能包含代码和敏感内容。每条正常完成的分类会发出两次请求，结果有分歧时发出第三次，试分类也可能计费。默认不读取历史对话。只有启用 `--context` 才会附带能读取到的上一轮对话片段。记录和报告留在本机，服务商的数据处理与日志保留政策另行适用。
+**费用和隐私**　API 模式会将当前消息原文发给所选服务，可能包含代码和敏感内容。每条正常完成的分类会发出两次请求，结果有分歧时发出第三次，试分类也可能计费。API 分类默认只发送正在分类的这条消息。只有启用 `--context` 才会附带能读取到的上一轮对话片段。记录和报告留在本机，服务商的数据处理与日志保留政策另行适用。
 
-**密钥**　`--key-env` 只填写环境变量名。建议为分类使用独立密钥和单独的变量，例如 `--key-env ASKMIRROR_OPENAI_KEY`。不要把密钥值写进命令或提交到仓库。图形客户端可能无法继承终端的变量。若终端试分类成功，但钩子提示缺少密钥，请检查启动客户端时的环境。安装和 `status` 只检查当前进程能否读取密钥，不调用云端 API。要验证授权和模型可用性，可用合成消息试一次。
+**密钥**　`--key-env` 只填写环境变量名。建议为分类使用独立密钥和单独的变量，例如 `--key-env ASKMIRROR_OPENAI_KEY`。不要把密钥值写进命令或提交到仓库。图形客户端可能无法继承终端的变量。若终端试分类成功，但钩子提示缺少密钥，请检查启动客户端时的环境。跳过历史导入的安装和 `status` 只检查当前进程能否读取密钥，不调用云端 API。要验证授权和模型可用性，可用合成消息试一次。
 
 ```sh
 askmirror status codex
@@ -71,6 +71,24 @@ askmirror install both --provider ollama
 ```
 
 从 API 切回本机也用 `--provider ollama`。重新运行 `install` 时，省略 `--provider` 会沿用各客户端保存的配置，明确指定则按所选服务的默认值重新配置。更换模型时建议用[公开样例复测](../benchmarks/README.md)。
+
+## 导入历史记录
+
+初次在交互式终端运行 `askmirror install` 时，可以输入 `7`、`30`、`90`、`all` 或 `skip`。直接回车选择近 7 个自然日，含今天。脚本环境默认跳过。也可以在安装命令里写明 `--history 30`，把配置、导入和打开复盘页合成一步。没有本地历史时，可以从启用后的第一条新消息开始。
+
+已安装或只想回顾过去时，直接用 `import`。省略客户端默认扫描两边，省略时间默认最近 7 天。它沿用各自保存的分类设置，未配置时使用本地 Ollama。临时指定 `--provider`、`--model`、`--context` 等选项不会更改钩子和已保存设置。
+
+```sh
+askmirror import both --all --dry-run       # 只在本机预览，免密钥、无写入
+askmirror import codex --days 30            # 只导入 Codex
+askmirror import claude --days 90 --limit 50 # 先处理最近 50 条新消息
+askmirror import both --all --provider ollama --no-open
+```
+
+- **范围**　读取 `~/.codex/sessions/`、`~/.codex/archived_sessions/` 和 `~/.claude/projects/` 的本地 JSONL 会话，支持 `CODEX_HOME` 和 `CLAUDE_CONFIG_DIR`。只提取可识别的用户文字，过滤工具结果、系统消息、子代理和同条消息的重复表示。跳过缺少有效时间的消息、损坏或超过 8 MiB 的行及符号链接。不会读取终端输入历史文件、联网取回或恢复已清理的会话。客户端格式或保留时长会影响覆盖范围。参考 [Codex 会话协议](https://github.com/openai/codex/blob/main/codex-rs/protocol/src/protocol.rs) 和 [Claude Code 本机数据](https://code.claude.com/docs/en/claude-directory#application-data)。
+- **时间和上文**　按原时间戳转换到导入时的本地时区。历史和实时消息使用同一套模型分类。开启上文后，可能带入同一会话中早于起始日期的上一轮片段。加 `--no-context` 可关闭。导入结束显示所选时段的终端统计并打开全库报告。网页每次展示 7、30 或 90 天，全部导入时以 90 天打开，可往前翻页。若最近一段为空，自动定位到有记录的时段。`--no-open` 仅生成文件。
+- **预览和费用**　`--dry-run` 不调用任何模型。API 导入在发送历史原文前另行确认，拒绝只取消本次导入。非交互执行须显式添加 `--allow-api` 才能发送。内置 [OpenAI 默认模型](https://developers.openai.com/api/docs/models/gpt-4.1-mini) 和 [Anthropic 默认模型](https://platform.claude.com/docs/en/about-claude/pricing) 的参考价，分别按每百万输入和输出 token 0.40 / 1.60 美元、1 / 5 美元估算。自定义模型可加 `--price 输入单价 输出单价`。估算按每 3 个 UTF-8 字节约 1 个 token，每次额外计入 100 个格式输入和 48 个输出 token，对比每条调用 2 次和 3 次的情况。实际账单可能超出估算。用 `--limit` 控制一次处理的条数。
+- **去重和续传**　每完成一条就提交一次，重新运行跳过已保存的历史消息，保留手动标签。同一句话多次发送仍各算一次。与实时记录匹配时，同一客户端在前后 10 秒内按时间就近逐条匹配，有会话标记时还要匹配会话。旧版缺少标记、并发发送或钩子延迟时可能漏记或重复。服务出错或按 Ctrl+C 时，重新运行 `import` 可继续，未完成的那一条可能再次产生费用。带 `--limit` 重跑会继续下一批。
 
 ## 启用与验证
 
@@ -97,7 +115,7 @@ askmirror report                       # 打开自己的复盘报告
 askmirror report --no-open             # 只生成文件
 askmirror classify --source codex "能帮我加个测试吗？"  # 使用 Codex 配置，不写入记录
 askmirror recent --review              # 查看待复核原因
-askmirror recent --limit 5             # 按编号查看时间、来源和标签
+askmirror recent --limit 5             # 按发送时间查看最近几条
 askmirror label 12 correction          # 将第 12 条改成纠正
 ```
 
@@ -133,10 +151,10 @@ askmirror classify "我们定的是 8080。" --previous "按你要求，我已�
 
 ## 隐私与数据
 
-- 只统计启用后客户端交给钩子的事件。启用上文时尝试读取本次会话文件末尾 256 KiB 内的上一轮对话，最多取上一条用户消息末尾 400 字符和助手回答末尾 850 字符。跳过工具调用、思考字段和系统消息。会话文件格式变化或没有上下文时，只判断本条。要完全关闭上文读取，执行 `askmirror install --no-context`。用 `--context` 恢复。
+- 实时记录来自启用后客户端交给钩子的事件。钩子启用上文时尝试读取本次会话文件末尾 256 KiB 内的上一轮对话，最多取上一条用户消息末尾 400 字符和助手回答末尾 850 字符。跳过工具调用、思考字段和系统消息。会话文件格式变化或没有上下文时，只判断本条。要完全关闭上文读取，执行 `askmirror install --no-context`。用 `--context` 恢复。
 - 本地模式直接连接 `127.0.0.1` 上的 Ollama，默认端口 11434。用 `askmirror install codex --provider ollama --model 模型名 --port 端口号` 指定已下载的本地指令模型。Ollama 上下文窗口为 8192 tokens。所有模式下，任一输入的对话数据超过 6800 字节就转待复核，避免无声截断。
 - 两个客户端分别使用 `~/.askmirror/model-codex.json` 和 `~/.askmirror/model-claude.json`。尚未单独配置时兼容旧的本机 `model.json`。只保存密钥变量名，API 请求不跟随重定向。服务失败时不更换服务商，也不靠关键词补判。试分类可从标准输入传入文本，避免写入 shell 历史。
-- SQLite 库 `~/.askmirror/events.sqlite3` 只保存自增编号、带时区的时间、来源、标签、判断方式或待复核原因、是否有上文。不会保存原文、模型回复、会话 ID、项目路径或原文哈希。按提交时的本地日期统计，可用 `ASKMIRROR_HOME` 指定专用目录。
+- SQLite 库 `~/.askmirror/events.sqlite3` 保存自增编号、带时区的时间、来源、标签、判断方式或待复核原因、是否有上文。去重另存由消息标识或会话与时间等元数据计算的摘要，实时钩子还会按记录编号生成会话匹配标记。不会保存原文、模型回复、会话 ID、项目路径或原文哈希。按提交时的本地日期统计，可用 `ASKMIRROR_HOME` 指定专用目录。
 - `report.html` 内嵌图形和字体，不请求外部资源。文件含所有日期和来源的按日汇总，筛选只影响显示。分享前请注意使用频率也可能透露个人作息。`demo.html` 完全使用模拟数据。
 - 默认合并 `~/.codex/hooks.json` 与 `~/.claude/settings.json`，支持 `CODEX_HOME` 和 `CLAUDE_CONFIG_DIR`。安装器会保留其他设置和钩子，按标准 JSON 重新排版，遇到无效 JSON、重复键或配置文件符号链接时停止。不会自动授予信任。
 - 钩子默认以异步方式运行，静默退出，不向模型注入内容。统计的是客户端触发的文本提交，包括随后被取消、被拦截或请求失败的提交。重发会再计一次。自动化工具触发的同类事件也可能计入。图片单独发送、客户端未触发钩子、受管理策略限制、数据库写入失败等场景可能漏记。一次性命令如果立即退出，可能在异步钩子写入前就结束，导致漏记或停在“尚未完成”。常用短会话时可以执行 `askmirror install codex --wait` 或 `askmirror install claude --wait`。该客户端之后每次提交都会等分类结束，服务较慢时会增加等待时间。用 `--no-wait` 恢复异步，变更后重启客户端并检查钩子信任状态。
@@ -144,7 +162,7 @@ askmirror classify "我们定的是 8080。" --previous "按你要求，我已�
 
 ## 更新与卸载
 
-更新发行包时，将新版首页安装命令中的 `uv tool install` 改为 `uv tool install --reinstall`，然后重新运行 `askmirror install`。从 Git 更新时在终端运行以下命令。单文件用户只需下载新版本，再执行 `python3 askmirror.pyz install`。如只配置了一个客户端，更新时仍用相同目标。
+更新发行包时，将新版首页安装命令中的 `uv tool install` 改为 `uv tool install --reinstall`，然后重新运行 `askmirror install`。如需同时补录历史，使用 `askmirror install both --history 30`。从 Git 更新时在终端运行以下命令。单文件用户只需下载新版本，再执行 `python3 askmirror.pyz install`。如只配置了一个客户端，更新时仍用相同目标。
 
 ```sh
 uv tool install --reinstall git+https://github.com/YangSuoze/askmirror.git

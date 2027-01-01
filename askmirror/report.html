@@ -1293,8 +1293,8 @@
       const $ = (id) => document.getElementById(id);
       const kinds = ["question", "correction", "task", "other", "review"];
       let lang = data.lang,
-        days = 7,
-        offset = 0,
+        days = data.days,
+        offset = data.offset,
         picked = null;
       const oneDay = 86400000;
       const endTime = Date.parse(data.today);

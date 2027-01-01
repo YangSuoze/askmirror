@@ -169,12 +169,10 @@ def _predict(settings, instruction, choices, payload, *, paraphrase=False):
         raise ModelError("invalid") from exc
 
 
-def classify(prompt, settings: Settings, previous=None):
-    """No partial-prompt guesses. 'other' always needs positive model agreement."""
-    if not prompt.strip():
-        return Decision("review", "ambiguous")
+def model_inputs(prompt, settings: Settings, previous=None):
+    """Use the same input budget for a history preview and for actual inference."""
     if len(prompt) > 6600:
-        return Decision("review", "too_long")
+        return None
     data = {}
     context = ""
     if settings.context and previous:
@@ -195,7 +193,18 @@ def classify(prompt, settings: Settings, previous=None):
         + "\n\nWhat is the purpose of this human response in this situation?"
     )
     if max(len(payload.encode()), len(goal_input.encode())) > 6800:
+        return None
+    return payload, goal_input
+
+
+def classify(prompt, settings: Settings, previous=None):
+    """No partial-prompt guesses. 'other' always needs positive model agreement."""
+    if not prompt.strip():
+        return Decision("review", "ambiguous")
+    inputs = model_inputs(prompt, settings, previous)
+    if not inputs:
         return Decision("review", "too_long")
+    payload, goal_input = inputs
     check_model(settings)
     primary = _predict(settings, INTENT, ALL_LABELS, payload, paraphrase=True)
     secondary = OUTCOMES[_predict(settings, OUTCOME, OUTCOMES, goal_input)]

@@ -13,6 +13,7 @@ python3 dist/askmirror.pyz report --demo
 python3 dist/askmirror.pyz install --dry-run
 python3 dist/askmirror.pyz install codex --provider openai --dry-run
 python3 dist/askmirror.pyz install claude --provider anthropic --dry-run
+python3 dist/askmirror.pyz import --help
 ```
 
 发布前请先启动 Ollama，运行 `ollama pull qwen3:4b-instruct` 和 `python3 -m benchmarks.evaluate` 核对真实模型表现。CI 使用模拟服务验证 API 协议和流程，不下载模型，也不需要真实密钥。若发布云端模型的准确率，请先按[评测说明](../benchmarks/README.md)单独实测并注明模型、日期及上下文选项。
@@ -26,8 +27,8 @@ python3 dist/askmirror.pyz install claude --provider anthropic --dry-run
 在 Actions 中确认主分支测试通过。推送下面的版本标签会触发工作流，在测试通过后创建公开 Release，并附上 `askmirror.pyz`、通用 wheel、离线示例 `demo.html` 和校验文件 `SHA256SUMS`。
 
 ```sh
-git tag v0.4.0
-git push origin v0.4.0
+git tag v0.5.0
+git push origin v0.5.0
 ```
 
 如果工作流无权创建 Release，可在仓库 Releases 页面手动选择该标签并上传 `dist/askmirror.pyz`。工作流仅对版本标签请求写入权限。普通分支和拉取请求只运行测试。

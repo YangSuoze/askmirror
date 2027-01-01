@@ -17,40 +17,46 @@
 
 ## 快速开始
 
+本机还留着 Codex 或 Claude Code 的对话吗？安装时就能用这些消息生成第一份复盘，无需等一周。
+
 ### 1. 安装问镜
 
 用 [uv](https://docs.astral.sh/uv/) 安装命令行工具。macOS、Linux 和 Windows 共用以下命令，无需安装 Git。
 
 ```sh
-uv tool install https://github.com/YangSuoze/askmirror/releases/download/v0.4.0/askmirror-0.4.0-py3-none-any.whl
+uv tool install https://github.com/YangSuoze/askmirror/releases/download/v0.5.0/askmirror-0.5.0-py3-none-any.whl
 ```
+
+已用 uv 安装旧版？把上面的 `uv tool install` 换成 `uv tool install --reinstall`，再运行第 2 步。
 
 已有 Python 3.9+ 也可以直接[下载单文件版](https://github.com/YangSuoze/askmirror/releases/latest/download/askmirror.pyz)。在下载目录执行后续命令时，把 `askmirror` 换成 `python3 askmirror.pyz`，Windows 用 `py -3 askmirror.pyz`。[全部下载与校验文件](https://github.com/YangSuoze/askmirror/releases/latest)
 
-### 2. 启用消息记录
+### 2. 导入过去一周，打开第一份复盘
 
-选择一种分类服务，运行对应的命令。只用一个客户端时，把 `both` 换成 `codex` 或 `claude`。
+选一行执行。只用一个客户端时，把 `both` 换成 `codex` 或 `claude`。把 `7` 换成 `30`、`90` 或 `all` 可以回顾更长时间。
 
-| 用哪种服务 | 先准备好 | 为两个客户端启用 |
+| 分类服务 | 先准备好 | 安装并导入 |
 | --- | --- | --- |
-| 本地 Ollama | [下载模型](docs/guide.md#使用本机-ollama)并启动服务 | `askmirror install both --provider ollama` |
-| OpenAI | `OPENAI_API_KEY` | `askmirror install both --provider openai` |
-| Anthropic | `ANTHROPIC_API_KEY` | `askmirror install both --provider anthropic` |
+| 本机 Ollama | [启动服务并下载模型](docs/guide.md#使用本机-ollama) | `askmirror install both --provider ollama --history 7` |
+| OpenAI | `OPENAI_API_KEY` | `askmirror install both --provider openai --history 7` |
+| Anthropic | `ANTHROPIC_API_KEY` | `askmirror install both --provider anthropic --history 7` |
 | OpenAI 兼容接口 | 地址、模型名和密钥 | [设置自定义接口](docs/guide.md#使用-api) |
 
-> **隐私与费用**　默认使用本地模型。启用 API 后，当前消息原文会发送给指定服务，通常每条调用 2 次，有分歧时调用第 3 次，可能计费。只有开启 `--context` 才会附上上一轮对话片段。[数据与隐私](docs/guide.md#隐私与数据)
+问镜会按原发送日期整理本机保留的消息，分类完成后自动打开离线报告。点击某一天，看看自己问了多少次、纠正了几次，又交代了多少项任务。
 
-### 3. 查看自己的第一份报告
+> **隐私与费用**　Ollama 在本机运行。使用 API 时，问镜会先显示待导入条数、预计请求量和可用的费用估算。确认后，服务商会收到历史消息原文，每条通常调用 2 次，意见不同时调用第 3 次。API 默认不附带上一轮对话。想跳过导入，可用 `--history skip`。[数据与隐私](docs/guide.md#隐私与数据)
 
-重启客户端，按[启用说明](docs/guide.md#启用与验证)检查并信任钩子。问镜从启用后开始记录，不会导入历史对话。在 Codex 或 Claude Code 中发一条消息，等分类完成后运行以下命令。
+### 3. 继续记录和复盘
+
+重启客户端，按[启用说明](docs/guide.md#启用与验证)检查并信任钩子，之后的新消息会自动记录。没有本地历史时，发出第一条消息并等分类完成即可查看报告。
 
 ```sh
-askmirror recent          # 查看最近消息的分类
-askmirror report          # 打开离线复盘页
-askmirror stats --days 30 # 在终端查看最近 30 天
+askmirror report                       # 用最新记录打开复盘页
+askmirror import both --all --dry-run  # 先看可补录多少条，不调用模型
+askmirror import both --all            # 补录全部可用历史，跳过已记录的消息
 ```
 
-选择日期查看当天的分布，也可以按客户端筛选。报告只含每日汇总，重新运行命令即可更新。
+[分批导入、去重与中断续传](docs/guide.md#导入历史记录) · [修改分类](docs/guide.md#统计口径)
 
 ---
 

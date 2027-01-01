@@ -28,7 +28,7 @@ def capture(source: str, stream, folder: Path):
         return
     text = event.get("prompt")
     if isinstance(text, str) and text.strip() and not event.get("agent_id"):
-        event_id = records.record(folder, source)
+        event_id = records.record(folder, source, session=event.get("session_id"))
         context = {}
         try:
             settings = Settings.load(folder, source)
@@ -67,12 +67,19 @@ def example_rows(today):
     return rows
 
 
-def render_report(rows, demo, lang):
+def render_report(rows, demo, lang, days=7):
     from base64 import b64encode
     from importlib import resources
 
+    today = date.today()
+    # A first import may contain only older conversations. Start on a populated
+    # period while keeping the actual snapshot date and newer periods reachable.
+    latest = max((date.fromisoformat(r[0]) for r in rows if r[2] != "legacy"), default=today)
+    age = (today - latest).days
     data = {
-        "today": date.today().isoformat(),
+        "today": today.isoformat(),
+        "days": days,
+        "offset": age if age >= days else 0,
         "demo": demo,
         "lang": lang,
         "rows": rows,
@@ -99,7 +106,7 @@ def report(args):
         path = Path(args.output).expanduser().absolute()
         if path.suffix.lower() != ".html" or path.exists() or path.is_symlink():
             raise ValueError("Use a new .html path / 请指定尚不存在的 .html 文件")
-    atomic_write(path, render_report(rows, args.demo, args.lang).encode())
+    atomic_write(path, render_report(rows, args.demo, args.lang, args.days).encode())
     print(path)
     if not args.no_open:
         import webbrowser
@@ -121,9 +128,7 @@ def stats(args):
         print(f"另有 {summary['legacy_excluded']} 条旧版自动分类未计入。")
     pct = summary["teacher_pct"]
     if pct is None:
-        print(
-            "暂无可比较的记录。请用 askmirror status 检查配置，或用 askmirror report --demo 预览。"
-        )
+        print("暂无可比较的记录。用 askmirror status 检查配置，或用 askmirror import --all 补录。")
     else:
         print(
             f"老师 {summary['teacher']} 条 ({pct:.1f}%)   执行者 {summary['task']} 条 ({100 - pct:.1f}%)"
@@ -167,6 +172,28 @@ def parser():
             raise argparse.ArgumentTypeError("expected 1–100000")
         return n
 
+    def history_options(cmd):
+        cmd.add_argument(
+            "--limit", type=positive, help="import at most N new messages, newest first"
+        )
+        cmd.add_argument(
+            "--allow-api",
+            action="store_true",
+            help="authorize sending history to the selected API and potential charges",
+        )
+        cmd.add_argument(
+            "--price",
+            nargs=2,
+            type=float,
+            metavar=("INPUT", "OUTPUT"),
+            help="API USD per million tokens, for estimates only",
+        )
+        cmd.add_argument(
+            "--no-open", action="store_true", help="write the report without launching a browser"
+        )
+        cmd.add_argument("--lang", choices=("zh", "en"), default="zh")
+        add_model_options(cmd)
+
     cli = argparse.ArgumentParser(
         prog="askmirror", description="问镜 · Prompt reflection for Codex and Claude Code"
     )
@@ -188,7 +215,25 @@ def parser():
                 default=None,
                 help="wait for classification before continuing (short-lived sessions)",
             )
-            add_model_options(cfg)
+            cfg.add_argument(
+                "--history",
+                choices=("7", "30", "90", "all", "skip"),
+                help="import local history and open your report, or skip",
+            )
+            history_options(cfg)
+    past = sub.add_parser(
+        "import", help="补录本地历史并打开复盘页 / import and review local history"
+    )
+    past.add_argument("target", choices=("both", *records.SOURCES), nargs="?", default="both")
+    period = past.add_mutually_exclusive_group()
+    period.add_argument("--days", type=positive, default=7)
+    period.add_argument("--all", dest="days", action="store_const", const=0)
+    past.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="count and estimate locally, without writes or inference",
+    )
+    history_options(past)
     summary = sub.add_parser("stats", help="统计 / show counts")
     period = summary.add_mutually_exclusive_group()
     period.add_argument("--days", type=positive, default=7)
@@ -200,6 +245,7 @@ def parser():
     view.add_argument("--no-open", action="store_true")
     view.add_argument("--output", metavar="NEW.html")
     view.add_argument("--lang", choices=("zh", "en"), default="zh")
+    view.add_argument("--days", type=int, choices=(7, 30, 90), default=7)
     log = sub.add_parser("recent", help="最近记录 / show recent labels")
     log.add_argument("--limit", type=positive, default=10)
     log.add_argument("--review", action="store_true", help="only unresolved entries")
@@ -272,6 +318,48 @@ def status(configured):
     return int(failed)
 
 
+def choose_history(args, targets):
+    if args.history is not None:
+        return args.history
+    folder = records.home()
+    if (
+        args.dry_run
+        or not sys.stdin.isatty()
+        or all((folder / f"model-{source}.json").exists() for source in targets)
+    ):
+        return "skip"
+    while True:
+        try:
+            value = (
+                input(
+                    "导入本地历史并查看复盘？ / Import local history? 7 / 30 / 90 / all / skip [7] "
+                )
+                .strip()
+                .lower()
+                or "7"
+            )
+        except EOFError:
+            return "skip"
+        if value in ("7", "30", "90", "all", "skip"):
+            return value
+        print("请输入 / Choose 7, 30, 90, all or skip.")
+
+
+def backfill(args, profiles, days):
+    from argparse import Namespace
+
+    from . import history
+
+    if history.run(records.home(), profiles, days, args):
+        stats(
+            Namespace(days=days, source=args.target if args.target != "both" else "all", json=False)
+        )
+        window = next((d for d in (7, 30, 90) if days and d >= days), 90)
+        report(
+            Namespace(demo=False, days=window, output=None, no_open=args.no_open, lang=args.lang)
+        )
+
+
 def main():
     argv = sys.argv[1:]
     if argv[:1] == ["_askmirror_submit"]:
@@ -292,6 +380,7 @@ def main():
             profiles = {}
             if args.command == "install":
                 targets = records.SOURCES if args.target == "both" else [args.target]
+                period = choose_history(args, targets)
                 for source in targets:
                     settings = options(args, source)
                     describe(source, settings)
@@ -307,6 +396,11 @@ def main():
             )
             if args.command == "status":
                 return status(configured)
+            if args.command == "install" and period != "skip":
+                backfill(args, profiles, 0 if period == "all" else int(period))
+        elif args.command == "import":
+            targets = records.SOURCES if args.target == "both" else [args.target]
+            backfill(args, {source: options(args, source) for source in targets}, args.days)
         elif args.command == "stats":
             stats(args)
         elif args.command == "recent":
@@ -331,6 +425,8 @@ def main():
             print(f"{result.label}  {ZH[result.label]}  {REASONS[result.reason]}")
         elif args.command == "report":
             report(args)
+    except KeyboardInterrupt:
+        return 130
     except ModelError as exc:
         print(f"AskMirror: {exc}", file=sys.stderr)
         if exc.code == "no_key" and settings:

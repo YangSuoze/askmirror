@@ -2,7 +2,7 @@
 
 ## People and purpose
 
-Developers using Codex and Claude Code want to reflect on how often they ask questions, correct an answer, or delegate work. The report opens with the balance of learning and delegation. Each message counts once. Other and unresolved entries are shown separately. The split describes usage and cannot measure learning outcomes.
+People using Codex and Claude Code want to reflect on how often they ask questions, correct an answer, or delegate work. The report opens with the balance of learning and delegation. Each message counts once. Other and unresolved entries are shown separately. The split describes usage and cannot measure learning outcomes.
 
 ## Platform
 

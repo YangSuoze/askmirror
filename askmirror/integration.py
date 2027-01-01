@@ -20,6 +20,7 @@ FILES = (
     "classifier.py",
     "cli.py",
     "context.py",
+    "history.py",
     "integration.py",
     "providers.py",
     "records.py",

@@ -22,7 +22,7 @@ def _text(content):
     )
 
 
-def _message(source, row, session):
+def message(source, row, session):
     if not isinstance(row, dict):
         return None
     if source == "codex":
@@ -46,6 +46,11 @@ def _message(source, row, session):
             row.get("sessionId", session) != session
             or row.get("isSidechain")
             or row.get("isMeta")
+            or row.get("isCompactSummary")
+            or row.get("isVisibleInTranscriptOnly")
+            or row.get("isSynthetic")
+            or row.get("agentId")
+            or "toolUseResult" in row
             or row.get("type") not in ("user", "assistant")
         ):
             return None
@@ -53,7 +58,7 @@ def _message(source, row, session):
         if isinstance(message, dict) and message.get("role") == row["type"]:
             parts = message.get("content")
             if isinstance(parts, list) and any(
-                isinstance(x, dict) and x.get("type") == "tool_result" for x in parts
+                isinstance(x, dict) and x.get("type") in ("tool_result", "tool_use") for x in parts
             ):
                 return None
             return (row["type"], _text(parts))
@@ -101,7 +106,7 @@ def previous_turn(source, event):
     dialog = []
     for line in lines:
         try:
-            item = _message(source, json.loads(line), session)
+            item = message(source, json.loads(line), session)
         except (ValueError, RecursionError):
             continue
         if item and item[1].strip():
