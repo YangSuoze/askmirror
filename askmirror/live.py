@@ -144,13 +144,16 @@ def launch(folder, days, lang):
     )
     try:
         process.stdin.write(
-            json.dumps({"folder": str(folder), "token": token, "days": days, "lang": lang}).encode()
+            (
+                json.dumps({"folder": str(folder), "token": token, "days": days, "lang": lang})
+                + "\n"
+            ).encode()
         )
         process.stdin.close()
         ready = queue.Queue()
         threading.Thread(target=lambda: ready.put(process.stdout.readline()), daemon=True).start()
         try:
-            line = ready.get(timeout=15)
+            line = ready.get(timeout=30)
         except queue.Empty as exc:
             raise OSError("Unable to start the local report server.") from exc
         port = int(line.strip())

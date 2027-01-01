@@ -395,7 +395,7 @@ def main():
     if argv[:1] == ["_askmirror_live"]:
         from .live import serve
 
-        config = json.load(sys.stdin)
+        config = json.loads(sys.stdin.readline())
         serve(Path(config["folder"]), config["token"], config["days"], config["lang"])
         return 0
     if argv[:1] == ["_askmirror_submit"]:

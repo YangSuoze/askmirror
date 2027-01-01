@@ -100,12 +100,18 @@ class LiveReport(unittest.TestCase):
         processes = []
 
         def tracked(*args, **kwargs):
+            kwargs["stderr"] = subprocess.PIPE
             process = actual_popen(*args, **kwargs)
             processes.append(process)
             return process
 
         with patch("askmirror.live.subprocess.Popen", side_effect=tracked):
-            url = launch(self.folder, 30, "zh")
+            try:
+                url = launch(self.folder, 30, "zh")
+            except (OSError, ValueError) as exc:
+                detail = processes[0].stderr.read().decode(errors="replace") if processes else ""
+                raise AssertionError(f"Local report server failed to start: {detail}") from exc
+        self.addCleanup(processes[0].stderr.close)
         self.addCleanup(lambda: processes[0].wait(timeout=5))
         self.addCleanup(processes[0].terminate)
         parts = urlsplit(url)
