@@ -1,13 +1,19 @@
 <h1 align="center"><img src="cover-en.png" alt="AskMirror · Are you learning from AI or delegating to it?" width="100%"></h1>
 
 <p align="center">
-  <a href="#quick-start">Quick start</a>　·　
-  <a href="guide.en.md">Handbook</a>　·　
-  <a href="../benchmarks/README.md">Benchmarks</a>　·　
+  <a href="#quick-start">Quick start</a> ·
+  <a href="guide.en.md">Handbook</a> ·
+  <a href="../benchmarks/README.md">Benchmarks</a> ·
   <a href="../README.md">中文</a>
 </p>
 
-**AskMirror** looks at how you use Codex and Claude Code. Pick a week, 30 days or 90 days and see how often you asked a question, corrected an answer or handed off a task.
+**AI fixed the bug. Could I find the cause myself next time?**
+
+![On the left, a developer sends instructions and checks off tasks. On the right, he asks why, compares two outcomes and sketches the reasoning in a notebook.](reflection.jpg)
+
+Follow “fix this” with “why does that work?” Test the fix, then try explaining it in your own words.
+
+**AskMirror** helps you reflect on your week with Codex and Claude Code. See how often you asked a question, corrected an answer or handed off a task.
 
 ## Quick start
 
@@ -45,26 +51,6 @@ askmirror stats --days 30
 ```
 
 Select a day to inspect its breakdown or filter by client. The offline report contains daily totals only. Run the command again to refresh it.
-
-## The same words can mean different things
-
-“We agreed on port 8080.” If the assistant asked which port to use, you supplied **context**. If it claimed it had changed the port to 9000 as agreed, you offered a **correction**.
-
-AskMirror asks a model to identify the speech act and the outcome you expect. Two judgments must agree before a label counts. Short replies can be tricky. Use `askmirror recent --review` to find unresolved entries and `askmirror label 12 correction` to correct entry 12.
-
-<details>
-<summary><strong>Examples and calculations</strong></summary>
-
-| Example | Intent | AI role |
-| --- | --- | --- |
-| Why was the index skipped? | Question | Teacher |
-| You missed the composite index. | Correction | Teacher |
-| Could you add an index? | Task | Executor |
-| Thanks, I see. | Other | Separate |
-
-Each submission gets at most one primary label. The learning share is (questions + corrections) divided by (questions + corrections + tasks). Other and unresolved messages are excluded. The shares describe usage patterns. They cannot measure learning outcomes.
-
-</details>
 
 ---
 
