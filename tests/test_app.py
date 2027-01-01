@@ -8,7 +8,7 @@ import sys
 import tempfile
 import unittest
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import redirect_stdout
+from contextlib import closing, redirect_stdout
 from datetime import date, timedelta
 from pathlib import Path
 from unittest.mock import patch
@@ -209,7 +209,7 @@ class Journal(unittest.TestCase):
 
     def test_older_client_sees_a_neutral_label_and_can_correct_it(self):
         n = records.record(self.data, "codex", "status", "semantic")
-        with sqlite3.connect(self.data / "events.sqlite3") as conn:
+        with closing(sqlite3.connect(self.data / "events.sqlite3")) as conn, conn:
             self.assertEqual(conn.execute("PRAGMA user_version").fetchone(), (3,))
             self.assertEqual(conn.execute("SELECT label FROM events").fetchone(), ("other",))
             conn.execute("UPDATE events SET label='task', method='manual' WHERE id=?", (n,))
