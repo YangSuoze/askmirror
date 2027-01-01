@@ -181,13 +181,58 @@ class History(unittest.TestCase):
             )
         )
 
+    def test_completed_items_and_status_survive_reimport(self):
+        when = ago()
+
+        def completed(kind, text, uid, turn):
+            return {
+                "type": "event_msg",
+                "timestamp": when,
+                "payload": {
+                    "type": "item_completed",
+                    "turn_id": turn,
+                    "item": {
+                        "type": kind,
+                        "id": uid,
+                        "content": [
+                            {"type": "Text" if kind == "AgentMessage" else "text", "text": text}
+                        ],
+                    },
+                },
+            }
+
+        write(
+            self.cx,
+            completed("AgentMessage", "I am preparing the report.", "a", "prev"),
+            completed("UserMessage", "Ready yet?", "u", "turn"),
+            completed("UserMessage", "Ready yet?", "u", "turn"),
+            {
+                "type": "event_msg",
+                "timestamp": when,
+                "payload": {"type": "user_message", "turn_id": "turn", "message": "Ready yet?"},
+            },
+            completed("UserMessage", "<heartbeat>ignored</heartbeat>", "bot", "turn2"),
+            completed("UserMessage", "Ready yet?", "u2", "turn3"),
+        )
+        with patch("askmirror.history.classify", return_value=Decision("status")) as infer:
+            self.invoke("import", "codex", "--no-open")
+            self.invoke("import", "codex", "--no-open")
+            self.assertEqual(infer.call_count, 2)
+            self.assertIn(
+                {"assistant": "I am preparing the report."},
+                [call.args[2] for call in infer.call_args_list],
+            )
+        counts = records.summarize(records.daily(self.data))
+        self.assertEqual((counts["status"], counts["total"], counts["classified"]), (2, 2, 0))
+
     def test_preview_never_writes_or_sends(self):
         write(self.cc, claude("private", "u"))
         write(self.cx, codex("private"), codex("a" * 8000))
         with patch("askmirror.history.classify") as infer:
             for command in (["install", "both", "--history", "7"], ["import", "both"]):
                 out = self.invoke(*command, "--provider", "openai", "--dry-run")
-                self.assertEqual(out.count("requests 2–3"), 2)
+                self.assertEqual(out.count("requests 1\n"), 2)
+                self.assertEqual(out.count("output 12\n"), 2)
                 self.assertEqual(out.count("estimate USD"), 2)
                 self.assertNotIn("private", out)
                 self.assertFalse(self.data.exists())
@@ -199,6 +244,16 @@ class History(unittest.TestCase):
             )
             self.assertFalse((self.data / "events.sqlite3").exists())
             infer.assert_not_called()
+
+    def test_preview_charges_for_each_eligible_message_once(self):
+        write(self.cx, codex("a"), codex("b"), codex("c"), codex("长" * 3000))
+        out = self.invoke(
+            "import", "codex", "--dry-run", "--provider", "openai", "--price", "0", "10"
+        )
+        self.assertIn("requests 3\n", out)
+        self.assertIn("too long for inference 1", out)
+        self.assertIn("output 36\n", out)
+        self.assertIn("estimate USD 0.00036 ", out)
 
     def test_confirmed_api_and_overrides(self):
         write(self.cc, claude("prompt", "u"))
@@ -229,7 +284,7 @@ class History(unittest.TestCase):
             self.assertEqual(infer.call_count, 2)
 
     def test_first_install_archive_and_reimport(self):
-        server = LocalServer(["question", "teach", "task", "execute", "correction", "challenge"])
+        server = LocalServer(["question", "task", "correction"])
         self.addCleanup(server.close)
         write(self.cx, codex("private-one", ago(4)))
         write(self.cc, claude("private-two", "private-uuid", ago(13)))
@@ -250,7 +305,7 @@ class History(unittest.TestCase):
             return p.stdout
 
         run("install", "both", "--history", "30", "--port", str(server.settings.port))
-        self.assertEqual(len(server.calls), 8)
+        self.assertEqual(len(server.calls), 6)
         html = (self.data / "report.html").read_text(encoding="utf-8")
         payload = json.loads(html.split("const data = ", 1)[1].split(";", 1)[0])
         self.assertFalse(payload["demo"])
@@ -259,14 +314,21 @@ class History(unittest.TestCase):
         num = records.recent(self.data, 1)[0][0]
         records.relabel(self.data, num, "other")
         run("import", "--all")
-        self.assertEqual(len(server.calls), 8)
+        self.assertEqual(len(server.calls), 6)
         with self.cc.open("a", encoding="utf-8") as stream:
             stream.write(json.dumps(claude("private-new", "u2", ago(25))) + "\n")
         run("import", "claude", "--all")
-        self.assertEqual(len(server.calls), 11)
+        self.assertEqual(len(server.calls), 8)
         self.assertEqual(records.recent(self.data, 1)[0][3:5], ("other", "manual"))
         self.assertEqual(records.summarize(records.daily(self.data))["total"], 3)
+        page = (self.data / "report.html").read_text(encoding="utf-8")
+        payload = json.loads(page.split("const data = ", 1)[1].split(";", 1)[0])
+        self.assertEqual(
+            {row[4] for row in payload["messages"]}, {"private-one", "private-two", "private-new"}
+        )
         for file in self.data.iterdir():
+            if file.name == "report.html":
+                continue
             for secret in (
                 b"private-one",
                 b"private-two",
@@ -276,6 +338,19 @@ class History(unittest.TestCase):
                 b"private-new",
             ):
                 self.assertNotIn(secret, file.read_bytes())
+
+    def test_report_matches_live_session_and_marks_missing(self):
+        num = records.record(self.data, "codex", "task", "semantic", session="test")
+        when = records.recent(self.data, 1)[0][1]
+        missing = records.record(self.data, "claude", "other", "semantic")
+        write(
+            self.cx,
+            {"type": "session_meta", "payload": {"id": "test", "source": "cli"}},
+            codex("live message", when),
+        )
+        result = {entry[0]: entry for entry in history.report_messages(self.data)}
+        self.assertEqual(result[num][1:5], [when, "codex", "task", "live message"])
+        self.assertIsNone(result[missing][4])
 
     def test_overlap_with_live_hook_one_to_one(self):
         num = records.record(self.data, "codex", "task", "semantic")
@@ -327,7 +402,7 @@ class History(unittest.TestCase):
         def request(settings, route, body):
             calls.append((route, json.dumps(body)))
             wrap = response if route == "/responses" else message
-            label = {"act": "test", "intent": "question"} if len(calls) % 2 else {"intent": "teach"}
+            label = {"intent": "question"}
             return wrap(json.dumps(label))
 
         with (
@@ -338,7 +413,7 @@ class History(unittest.TestCase):
             self.assertFalse(calls)
             self.invoke("import", "--allow-api", "--no-open")
             self.invoke("import", "--allow-api", "--no-open")
-        self.assertEqual(len(calls), 4)
+        self.assertCountEqual([route for route, _ in calls], ["/responses", "/messages"])
         for route, body in calls:
             self.assertNotIn("previous-", body)
             self.assertNotIn("outside-window", body)
@@ -346,12 +421,12 @@ class History(unittest.TestCase):
             self.assertEqual("codex-only" in body, route == "/responses")
             self.assertEqual("claude-only" in body, route == "/messages")
 
-    def test_too_long_import_is_reviewed_without_api_calls(self):
+    def test_too_long_import_is_other_without_api_calls(self):
         write(self.cc, claude("字" * 3000, "long"))
         with patch("askmirror.providers._request") as request:
             self.invoke("import", "--no-open", "--provider", "openai")
             request.assert_not_called()
-        self.assertEqual(records.recent(self.data, 1)[0][3:5], ("review", "too_long"))
+        self.assertEqual(records.recent(self.data, 1)[0][3:5], ("other", "too_long"))
 
     def test_resume_after_service_failure_and_limit(self):
         write(self.cx, *(codex(str(i), ago(i)) for i in [70, 12, 5, 1]))

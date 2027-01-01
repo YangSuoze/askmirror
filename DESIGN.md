@@ -7,8 +7,9 @@ colors:
   q: "#23644f"
   c: "#79a58b"
   t: "#d36b3f"
+  status: "#6a88a2"
   o: "#b5b4aa"
-  r: "#c69532"
+  sun: "#c69532"
   paper: "#faf8f1"
   wash: "#f0ede2"
   hover: "#e9e6da"
@@ -78,7 +79,7 @@ The GitHub cover uses illustrated book spines and the same two-tone mark. Inside
 
 ## Colors
 
-Evergreen (leaf) marks learning on the left. Terracotta (rust) marks delegation on the right. The five chart colors follow the same order in every view. Questions (q) and corrections (c) use two greens, tasks (t) use orange, other (o) uses gray and review (r) uses ochre.
+Evergreen (leaf) marks learning on the left. Terracotta (rust) marks delegation on the right. The five chart colors follow the same order in every view. Questions (q) and corrections (c) use two greens, tasks (t) use orange, progress check-ins (status) use blue and other (o) uses gray. The sun above the book uses ochre.
 
 **The color rule.** Keep the roles fixed when switching themes. Use the night palette in `askmirror/report.html` for dark paper and lighter lettering.
 
@@ -90,7 +91,7 @@ The report embeds Newsreader (Folio) and a Noto Serif SC subset (Han). Use serif
 
 Center the journal at `min(1120px, 90vw)`. Give the book the middle 44% and the two shares equal space. A ruled strip separates the summary from the chart and its daily breakdown.
 
-At 880px the strip wraps to three columns. At 690px the book moves above the paired shares and daily details move below the chart. At 530px each count drops below its label.
+At 1160px or for 1,000 messages or more, the five counts and total wrap to three columns. At 690px the book moves above the paired shares and daily details move below the chart. At 530px each category count drops below its label.
 
 ## Elevation & Depth
 
@@ -110,5 +111,5 @@ Keep sections square, controls gently rounded and category markers circular. Use
 
 - **Do** keep labels and counts readable without color or network access.
 - **Do** mark synthetic data in public examples.
-- **Don't** include Other or Review in the two shares.
+- **Don't** include Check-ins or Other in the two shares.
 - **Don't** present a usage share as a measure of learning.

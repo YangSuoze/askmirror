@@ -8,7 +8,6 @@ from pathlib import Path
 
 from . import __version__, records
 from .classifier import (
-    ALL_LABELS,
     LABELS,
     REASONS,
     ZH,
@@ -16,7 +15,7 @@ from .classifier import (
     check_model,
     classify,
 )
-from .context import previous_turn
+from .context import form_reply, previous_turn
 from .providers import PROVIDERS, ModelError, Settings
 
 
@@ -28,17 +27,26 @@ def capture(source: str, stream, folder: Path):
         return
     text = event.get("prompt")
     if isinstance(text, str) and text.strip() and not event.get("agent_id"):
+        question = ""
+        if source == "codex":
+            if text.lstrip().startswith("<heartbeat>"):
+                return
+            text, question = form_reply(text)
+            if not text.strip():
+                return
         event_id = records.record(folder, source, session=event.get("session_id"))
         context = {}
         try:
             settings = Settings.load(folder, source)
             if settings.context:
-                context = previous_turn(source, event)
+                context = (
+                    {"assistant": question[-850:]} if question else previous_turn(source, event)
+                )
             result = classify(text, settings, context)
         except ModelError as exc:
-            result = Decision("review", exc.code)
+            result = Decision("other", exc.code)
         except (ValueError, TypeError, OverflowError):
-            result = Decision("review", "invalid")
+            result = Decision("other", "invalid")
         records.complete(folder, event_id, result, bool(context))
 
 
@@ -52,22 +60,26 @@ def example_rows(today):
         day = today - timedelta(days=offset)
         for source in records.SOURCES:
             n = rng.randint(2, 13 if source == "codex" else 10)
-            counts = (
+            compared = (
                 rng.randrange(1, n),
                 rng.randrange(0, n // 3 + 1),
                 rng.randrange(1, n),
-                rng.randrange(0, 2),
-                int(offset % 4 == 0 and source == "codex"),
+            )
+            neutral = rng.randrange(0, 2)
+            counts = (
+                *compared,
+                neutral if offset % 2 else 0,
+                (neutral if offset % 2 == 0 else 0) + int(offset % 4 == 0 and source == "codex"),
             )
             rows.extend(
                 [day.isoformat(), source, label, count]
-                for label, count in zip(ALL_LABELS, counts)
+                for label, count in zip(LABELS, counts)
                 if count
             )
     return rows
 
 
-def render_report(rows, demo, lang, days=7):
+def render_report(rows, demo, lang, days=7, messages=None):
     from base64 import b64encode
     from importlib import resources
 
@@ -83,6 +95,7 @@ def render_report(rows, demo, lang, days=7):
         "demo": demo,
         "lang": lang,
         "rows": rows,
+        "messages": messages or [],
         "time": datetime.now().strftime("%Y-%m-%d %H:%M"),
     }
     package = resources.files("askmirror")
@@ -101,12 +114,18 @@ def report(args):
     from .integration import atomic_write
 
     rows = example_rows(date.today()) if args.demo else records.daily(records.home())
+    if args.demo:
+        messages = []
+    else:
+        from .history import report_messages
+
+        messages = report_messages(records.home())
     path = records.home() / ("demo.html" if args.demo else "report.html")
     if args.output:
         path = Path(args.output).expanduser().absolute()
         if path.suffix.lower() != ".html" or path.exists() or path.is_symlink():
             raise ValueError("Use a new .html path / 请指定尚不存在的 .html 文件")
-    atomic_write(path, render_report(rows, args.demo, args.lang, args.days).encode())
+    atomic_write(path, render_report(rows, args.demo, args.lang, args.days, messages).encode())
     print(path)
     if not args.no_open:
         import webbrowser
@@ -123,7 +142,7 @@ def stats(args):
     period = f"近 {args.days} 天" if args.days else "全部时间"
     source = records.SOURCES.get(args.source, "全部来源")
     print(f"AskMirror  {period} · {source} · 共 {summary['total']} 条")
-    print("   ".join(f"{ZH[key]} {summary[key]}" for key in ALL_LABELS))
+    print("   ".join(f"{ZH[key]} {summary[key]}" for key in LABELS))
     if summary["legacy_excluded"]:
         print(f"另有 {summary['legacy_excluded']} 条旧版自动分类未计入。")
     pct = summary["teacher_pct"]
@@ -133,7 +152,7 @@ def stats(args):
         print(
             f"老师 {summary['teacher']} 条 ({pct:.1f}%)   执行者 {summary['task']} 条 ({100 - pct:.1f}%)"
         )
-        print("其他与待复核不计入占比。用 askmirror report 查看每日变化。")
+        print("进度确认和其他不计入占比。用 askmirror report 查看每日变化。")
 
 
 def add_model_options(cmd):
@@ -142,7 +161,7 @@ def add_model_options(cmd):
     cmd.add_argument(
         "--provider",
         choices=PROVIDERS,
-        help="API providers send prompt text, 2–3 paid calls per message",
+        help="API providers receive prompt text, one potentially billable call per message",
     )
     cmd.add_argument("--model", help="model ID or local Ollama tag")
     cmd.add_argument("--port", type=int, help="Ollama port on 127.0.0.1")
@@ -248,7 +267,6 @@ def parser():
     view.add_argument("--days", type=int, choices=(7, 30, 90), default=7)
     log = sub.add_parser("recent", help="最近记录 / show recent labels")
     log.add_argument("--limit", type=positive, default=10)
-    log.add_argument("--review", action="store_true", help="only unresolved entries")
     label = sub.add_parser("label", help="修正分类 / correct a label")
     label.add_argument("id", type=int)
     label.add_argument("label", choices=LABELS)
@@ -290,7 +308,7 @@ def describe(source, settings):
     )
     if settings.key_env:
         print(
-            f"API key env  {settings.key_env}  ·  每条消息发出 2–3 次请求，可能计费 / 2–3 potentially billable requests"
+            f"API key env  {settings.key_env}  ·  每条消息最多 1 次推理请求，可能计费 / up to one billable request per message"
         )
         if settings.context:
             print("发送当前消息及上一轮对话 / sends prompt and previous turn")
@@ -405,7 +423,7 @@ def main():
             stats(args)
         elif args.command == "recent":
             for num, ts, source, label, method, contextual in records.recent(
-                records.home(), args.limit, args.review
+                records.home(), args.limit
             ):
                 suffix = " · 上下文 / context" if contextual else ""
                 print(

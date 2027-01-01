@@ -15,6 +15,8 @@
 
 用**问镜**回顾这一周发给 Codex 和 Claude Code 的消息，看看提问、纠正和交代任务各有多少次。
 
+“做完了吗？”这类进度确认会单独计数，不计入学习或委托的占比。点击每日柱状图可查看当日消息和发送时间。报告包含可匹配的本地消息原文，分享前请检查内容。
+
 ## 快速开始
 
 本机还留着 Codex 或 Claude Code 的对话吗？安装时就能用这些消息生成第一份复盘，无需等一周。
@@ -24,7 +26,7 @@
 用 [uv](https://docs.astral.sh/uv/) 安装命令行工具。macOS、Linux 和 Windows 共用以下命令，无需安装 Git。
 
 ```sh
-uv tool install https://github.com/YangSuoze/askmirror/releases/download/v0.5.0/askmirror-0.5.0-py3-none-any.whl
+uv tool install https://github.com/YangSuoze/askmirror/releases/download/v0.6.0/askmirror-0.6.0-py3-none-any.whl
 ```
 
 已用 uv 安装旧版？把上面的 `uv tool install` 换成 `uv tool install --reinstall`，再运行第 2 步。
@@ -44,7 +46,7 @@ uv tool install https://github.com/YangSuoze/askmirror/releases/download/v0.5.0/
 
 问镜会按原发送日期整理本机保留的消息，分类完成后自动打开离线报告。点击某一天，看看自己问了多少次、纠正了几次，又交代了多少项任务。
 
-> **隐私与费用**　Ollama 在本机运行。使用 API 时，问镜会先显示待导入条数、预计请求量和可用的费用估算。确认后，服务商会收到历史消息原文，每条通常调用 2 次，意见不同时调用第 3 次。API 默认不附带上一轮对话。想跳过导入，可用 `--history skip`。[数据与隐私](docs/guide.md#隐私与数据)
+> **隐私与费用**　Ollama 在本机运行。使用 API 时，问镜会先显示待导入条数、预计请求量和可用的费用估算。确认后，服务商会收到历史消息原文，每条消息只发起一次分类请求，可能计费。API 默认不附带上一轮对话。想跳过导入，可用 `--history skip`。[数据与隐私](docs/guide.md#隐私与数据)
 
 ### 3. 继续记录和复盘
 

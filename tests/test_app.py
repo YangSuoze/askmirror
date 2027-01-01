@@ -69,7 +69,7 @@ class Journal(unittest.TestCase):
         self.assertTrue(hook["async"])
 
     def test_hook_from_unrelated_directory_and_privacy(self):
-        self.server(["question", "teach"] * 2)
+        self.server(["question"] * 2)
         self.config()
         for path in (self.codex, self.claude):
             payload = json.dumps(
@@ -142,7 +142,7 @@ class Journal(unittest.TestCase):
             self.assertFalse(self.data.exists())
 
     def test_retains_repeated_identical_submissions_and_can_relabel(self):
-        self.server(["task", "execute"] * 2)
+        self.server(["task"] * 2)
         self.config()
         for _ in range(2):
             capture(
@@ -174,6 +174,68 @@ class Journal(unittest.TestCase):
         self.assertEqual(records.summarize(records.daily(self.data, 1))["teacher_pct"], 66.7)
         self.assertEqual(records.summarize(records.daily(self.data, 7))["task"], 2)
         self.assertEqual(records.summarize(records.daily(self.data, 0, "claude"))["total"], 3)
+
+    def test_status_counts_once_and_does_not_change_either_share(self):
+        n = records.record(self.data, "claude")
+        records.complete(self.data, n, Decision("status"), False)
+        self.assertEqual(records.recent(self.data, 1)[0][3], "status")
+        self.assertIsNone(records.summarize(records.daily(self.data))["teacher_pct"])
+        for label in ("question", "correction", "task", "status", "other"):
+            records.record(self.data, "codex", label, "semantic")
+        summary = records.summarize(records.daily(self.data))
+        self.assertEqual((summary["status"], summary["total"], summary["classified"]), (2, 6, 3))
+        self.assertEqual(summary["teacher_pct"], 66.7)
+        self.assertNotIn("review", summary)
+        records.relabel(self.data, n, "other")
+        self.assertEqual(records.summarize(records.daily(self.data))["other"], 2)
+        records.relabel(self.data, n, "status")
+        records.complete(self.data, n, Decision("task"), False)
+        self.assertEqual(records.summarize(records.daily(self.data))["status"], 2)
+        records.relabel(self.data, n, "correction")
+        self.assertEqual(records.summarize(records.daily(self.data))["teacher_pct"], 75)
+
+    def test_legacy_unresolved_entries_appear_as_other_and_keep_their_ids(self):
+        with records.database(self.data) as db:
+            db.execute("""INSERT INTO events(id,at,source,label,method)
+                          VALUES(25,'2026-01-02','codex','review','disagree')""")
+        self.assertEqual(records.recent(self.data, 1)[0][3:5], ("other", "disagree"))
+        summary = records.summarize(records.daily(self.data))
+        self.assertEqual((summary["other"], summary["total"], summary["classified"]), (1, 1, 0))
+        self.assertNotIn("review", summary)
+        with self.assertRaises(ValueError):
+            records.relabel(self.data, 25, "review")
+        records.relabel(self.data, 25, "status")
+        self.assertEqual(records.recent(self.data, 1)[0][3:5], ("status", "manual"))
+
+    def test_older_client_sees_a_neutral_label_and_can_correct_it(self):
+        n = records.record(self.data, "codex", "status", "semantic")
+        with sqlite3.connect(self.data / "events.sqlite3") as conn:
+            self.assertEqual(conn.execute("PRAGMA user_version").fetchone(), (3,))
+            self.assertEqual(conn.execute("SELECT label FROM events").fetchone(), ("other",))
+            conn.execute("UPDATE events SET label='task', method='manual' WHERE id=?", (n,))
+        self.assertEqual(records.recent(self.data, 1)[0][3:5], ("task", "manual"))
+        self.assertEqual(records.summarize(records.daily(self.data))["status"], 0)
+
+    def test_question_cards_preserve_the_answer_and_ignore_heartbeat(self):
+        self.server(["status"])
+        self.config()
+
+        def send(text):
+            event = {"hook_event_name": "UserPromptSubmit", "prompt": text}
+            capture("codex", io.StringIO(json.dumps(event)), self.data)
+
+        send("<heartbeat>timer</heartbeat>")
+        send(
+            '<send_user_message_question_reply>[{"questionItemId":"private-id",'
+            '"question":"Can I help?","answer":"Is the draft ready?"}]</send_user_message_question_reply>'
+        )
+        self.assertEqual(records.summarize(records.daily(self.data))["status"], 1)
+        self.assertEqual(len(self.api.calls), 2)
+        self.assertNotIn("private-id", json.dumps(self.api.calls))
+        self.assertEqual(
+            json.loads(self.api.calls[1][1]["messages"][1]["content"]),
+            {"previous_turn": {"assistant": "Can I help?"}, "current_user": "Is the draft ready?"},
+        )
 
     def test_concurrent_submissions(self):
         with ThreadPoolExecutor(max_workers=5) as pool:
@@ -213,7 +275,7 @@ class Journal(unittest.TestCase):
             io.StringIO('{"hook_event_name":"UserPromptSubmit","prompt":"do this"}'),
             self.data,
         )
-        self.assertEqual(records.recent(self.data, 1, True)[0][3:5], ("review", "unavailable"))
+        self.assertEqual(records.recent(self.data, 1)[0][3:5], ("other", "unavailable"))
         self.assertIsNone(records.summarize(records.daily(self.data))["teacher_pct"])
         num = records.record(self.data, "codex")
         records.relabel(self.data, num, "task")
@@ -247,10 +309,10 @@ class Journal(unittest.TestCase):
         """)
         conn.close()
         num = records.record(self.data, "codex")
-        records.complete(self.data, num, Decision("review", "limited"), False)
+        records.complete(self.data, num, Decision("other", "limited"), False)
         rows = records.recent(self.data, 3)
         self.assertEqual(num, 9)
-        self.assertEqual(rows[0][3:], ("review", "limited", 0))
+        self.assertEqual(rows[0][3:], ("other", "limited", 0))
         self.assertEqual(rows[1], (8, "2026-01-03", "codex", "task", "manual", 0))
         self.assertEqual(rows[2], (7, "2026-01-02", "claude", "question", "semantic", 1))
 
@@ -266,14 +328,10 @@ class Journal(unittest.TestCase):
             def do_POST(self):
                 body = self.rfile.read(int(self.headers["Content-Length"]))
                 calls.append((self.path, self.headers.get("Authorization"), json.loads(body)))
-                if len(calls) > 4:
+                if len(calls) > 2:
                     self.send_error(429)
                     return
-                label = (
-                    {"act": "sample-paraphrase", "intent": "question"}
-                    if len(calls) % 2
-                    else {"intent": "teach"}
-                )
+                label = {"intent": "question"}
                 self.send_response(200)
                 self.end_headers()
                 result = {
@@ -320,7 +378,7 @@ class Journal(unittest.TestCase):
         )
         cli("install", "codex", *options, "--dry-run")
         self.assertFalse(self.data.exists())
-        local = self.server(["task", "execute"])
+        local = self.server(["task"])
         legacy = self.data / "model.json"
         integration.atomic_write(
             legacy, json.dumps({"port": local.port, "context": True, "model": local.model}).encode()
@@ -345,7 +403,7 @@ class Journal(unittest.TestCase):
         self.invoke(self.claude, payload)
         self.assertEqual(calls, [])
         self.invoke(self.codex, payload)
-        self.assertEqual(len(calls), 2)
+        self.assertEqual(len(calls), 1)
         for path, auth, body in calls:
             self.assertEqual(path, "/v1/chat/completions")
             self.assertEqual(auth, f"Bearer {secret}")
@@ -355,23 +413,23 @@ class Journal(unittest.TestCase):
             self.assertNotIn("sample-working-path", json.dumps(body))
         self.assertEqual(records.recent(self.data, 1)[0][3:], ("question", "semantic", 0))
         cli("classify", "--source", "codex", "--previous", "hidden", "preview", expected=1)
-        self.assertEqual(len(calls), 2)
+        self.assertEqual(len(calls), 1)
         self.assertIn(
             b"question",
             cli("classify", "--source", "codex", "--context", "--previous", "hidden", "preview"),
         )
-        self.assertIn("hidden", calls[2][2]["messages"][1]["content"])
-        self.assertEqual(len(calls), 4)
+        self.assertIn("hidden", calls[1][2]["messages"][1]["content"])
+        self.assertEqual(len(calls), 2)
         self.assertEqual(records.summarize(records.daily(self.data))["total"], 2)
 
         cli("install", "codex")
         self.invoke(self.codex, payload)
-        self.assertEqual(records.recent(self.data, 1)[0][3:], ("review", "limited", 0))
+        self.assertEqual(records.recent(self.data, 1)[0][3:], ("other", "limited", 0))
         del os.environ["ASKMIRROR_TEST_KEY"]
         self.invoke(self.codex, payload)
-        self.assertEqual(records.recent(self.data, 1)[0][3:], ("review", "no_key", 0))
+        self.assertEqual(records.recent(self.data, 1)[0][3:], ("other", "no_key", 0))
         self.assertIn(b"ASKMIRROR_TEST_KEY", cli("status", "codex", expected=1))
-        self.assertEqual(len(calls), 5)
+        self.assertEqual(len(calls), 3)
         cli("report", "--no-open")
         for path in [self.codex, self.claude, *self.data.iterdir()]:
             for value in (
@@ -402,7 +460,7 @@ class Journal(unittest.TestCase):
         run("report", "--demo", "--no-open", "--lang", "en")
         self.assertFalse((self.data / "events.sqlite3").exists())
         self.assertIn('"demo":true', (self.data / "demo.html").read_text(encoding="utf-8"))
-        run("install", "--port", str(self.server(["question", "teach"]).port))
+        run("install", "--port", str(self.server(["question"]).port))
         app.unlink()
         self.invoke(
             self.codex, '{"hook_event_name":"UserPromptSubmit","prompt":"help me understand"}'

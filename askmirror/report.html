@@ -35,8 +35,9 @@
         --q: #23644f;
         --c: #79a58b;
         --t: #d36b3f;
+        --status: #6a88a2;
         --o: #b5b4aa;
-        --r: #c69532;
+        --sun: #c69532;
         --serif: Folio, Han, "Songti SC", "STSong", "Noto Serif CJK SC", Georgia, serif;
         --sans:
           -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
@@ -57,8 +58,9 @@
         --q: #7bbc98;
         --c: #b2d8aa;
         --t: #e28c61;
+        --status: #89acc8;
         --o: #8b9187;
-        --r: #e6be64;
+        --sun: #e6be64;
       }
       * {
         box-sizing: border-box;
@@ -96,8 +98,7 @@
         border-radius: 6px;
       }
       button:not(:disabled):hover,
-      select:hover,
-      summary:hover {
+      select:hover {
         background: var(--hover);
         color: var(--ink);
       }
@@ -106,7 +107,6 @@
         cursor: default;
       }
       button,
-      summary,
       select {
         transition:
           background 0.15s,
@@ -139,8 +139,7 @@
       .period button,
       .role,
       .metric,
-      .row,
-      summary {
+      .row {
         display: flex;
         align-items: center;
       }
@@ -412,11 +411,11 @@
       .task {
         --color: var(--t);
       }
+      .status {
+        --color: var(--status);
+      }
       .other {
         --color: var(--o);
-      }
-      .review {
-        --color: var(--r);
       }
       .dot {
         height: 10px;
@@ -426,7 +425,8 @@
         background: var(--color);
         flex-shrink: 0;
       }
-      #empty {
+      #empty,
+      #legacyNotice {
         padding: 16px 18px;
         text-align: center;
         background: var(--wash);
@@ -443,6 +443,36 @@
         padding-right: 6%;
         min-width: 0;
       }
+      .messages {
+        border-top: 1px solid var(--rule);
+        padding: 26px 0 34px;
+      }
+      .message-filters {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 20px;
+      }
+      .message-filters button {
+        padding: 7px 12px;
+        border: 1px solid var(--rule);
+        border-radius: 6px;
+        color: var(--dim);
+        font-size: 13px;
+      }
+      .message-filters button[aria-pressed="true"] {
+        background: var(--ink);
+        border-color: var(--ink);
+        color: var(--paper);
+      }
+      .message-filters button span { margin-left: 6px; font-variant-numeric: tabular-nums; }
+      .message-list { display: grid; margin-top: 8px; }
+      .message-entry { padding: 18px 0; border-bottom: 1px solid var(--rule); min-width: 0; }
+      .message-meta { display: flex; gap: 12px; align-items: center; color: var(--dim); font-size: 12px; }
+      .message-time { color: var(--ink); font-weight: 650; font-variant-numeric: tabular-nums; }
+      .message-text { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.8; margin-top: 8px; }
+      .message-missing { color: var(--dim); }
+      .messages-empty { color: var(--dim); padding: 16px 0; }
       h2 {
         font: 700 22px/1.4 var(--serif);
         letter-spacing: 0.04em;
@@ -634,35 +664,6 @@
         font: 580 24px/1 var(--serif);
         padding-top: 4px;
       }
-      .guide {
-        border-top: 1px solid var(--rule);
-        font-size: 13px;
-        color: var(--dim);
-        padding: 12px 0;
-      }
-      summary {
-        cursor: pointer;
-        gap: 8px;
-        list-style: none;
-        min-height: 38px;
-        width: fit-content;
-        border-radius: 6px;
-        padding: 4px;
-      }
-      summary::-webkit-details-marker {
-        display: none;
-      }
-      .guide[open] summary svg {
-        transform: rotate(90deg);
-      }
-      .guide p {
-        max-width: 72ch;
-        line-height: 1.9;
-        margin: 9px 0 9px 30px;
-      }
-      #quality {
-        color: var(--ink);
-      }
       footer {
         padding: 16px 0 25px;
         border-top: 1px solid var(--rule);
@@ -728,6 +729,37 @@
           justify-content: space-between;
         }
       }
+      @media (min-width: 1161px) {
+        .legend {
+          gap: 9px;
+        }
+        .legend.large {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 14px 5%;
+        }
+        .legend.large .metric b {
+          margin-left: auto;
+        }
+        .legend.large .metric.total {
+          border: 0;
+          padding-left: 0;
+        }
+      }
+      @media (max-width: 1160px) {
+        .legend {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 14px 7%;
+        }
+        .metric b {
+          margin-left: auto;
+        }
+        .metric.total {
+          border: 0;
+          padding: 0;
+        }
+      }
       @media (max-width: 880px) {
         .top {
           gap: 17px;
@@ -741,19 +773,6 @@
         .balance {
           grid-template-columns: 1fr 42% 1fr;
           padding: 16px 0 32px;
-        }
-        .legend {
-          display: grid;
-          grid-template-columns: repeat(3, 1fr);
-          grid-auto-flow: row;
-          gap: 16px 8%;
-        }
-        .metric b {
-          margin-left: auto;
-        }
-        .metric.total {
-          border: 0;
-          padding: 0;
         }
         .rail {
           display: none;
@@ -959,12 +978,6 @@
           margin-right: 0;
           width: 22%;
         }
-        .guide {
-          padding-block: 8px;
-        }
-        .guide p {
-          margin-left: 4px;
-        }
         footer {
           font-size: 11px;
           gap: 5px 12px;
@@ -1119,7 +1132,6 @@
       }
       @media (prefers-reduced-motion: reduce) {
         button,
-        summary,
         select {
           transition: none;
         }
@@ -1239,6 +1251,7 @@
           </div>
         </div>
         <p id="empty" hidden></p>
+        <p id="legacyNotice" hidden></p>
         <div class="legend" id="legend"></div>
       </section>
       <section class="details">
@@ -1268,14 +1281,11 @@
           <div class="row" id="readSum"></div>
         </div>
       </section>
-      <details class="guide">
-        <summary>
-          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg
-          ><span id="method"></span>
-        </summary>
-        <p id="quality"></p>
-        <p id="explain"></p>
-      </details>
+      <section class="messages" aria-live="polite">
+        <h2 id="messagesTitle"></h2>
+        <div class="message-filters" id="messageFilters" role="group"></div>
+        <div class="message-list" id="messageList"></div>
+      </section>
     </main>
     <footer class="wrap flex">
       <div id="privacy">
@@ -1291,11 +1301,12 @@
       "use strict";
       const data = __ASKMIRROR_DATA__;
       const $ = (id) => document.getElementById(id);
-      const kinds = ["question", "correction", "task", "other", "review"];
+      const kinds = ["question", "correction", "task", "status", "other"];
       let lang = data.lang,
         days = data.days,
         offset = data.offset,
-        picked = null;
+        picked = null,
+        messageKind = "all";
       const oneDay = 86400000;
       const endTime = Date.parse(data.today);
       const first = data.rows.length ? data.rows[0][0] : data.today;
@@ -1313,8 +1324,8 @@
         });
       const names = () =>
         t(
-          ["提问", "纠正", "需求/命令", "其他", "待复核"],
-          ["Questions", "Corrections", "Tasks", "Other", "Review"],
+          ["提问", "纠正", "需求/命令", "进度确认", "其他"],
+          ["Questions", "Corrections", "Tasks", "Check-ins", "Other"],
         );
       const dot = (i) => '<i class="dot ' + kinds[i] + '"></i>';
       // Each line represents about one percentage point. Vary both the height
@@ -1386,7 +1397,7 @@
         const count = Math.round(share);
         $("pages").innerHTML =
           '<g class="binding"><path d="M280 9v27M264 42h32"/><circle cx="280" cy="74" r="38" stroke-dasharray="1.3 5.3"/></g>' +
-          '<circle fill="var(--r)" cx="280" cy="74" r="12"/>' +
+          '<circle fill="var(--sun)" cx="280" cy="74" r="12"/>' +
           half(-1, count, valid ? share : 0, "leaf") +
           half(1, 100 - count, valid ? 100 - share : 0, "rust");
         $("book").title = t(
@@ -1422,17 +1433,9 @@
         $("executor").textContent = t("委托 AI 执行", "Delegating to AI");
         $("trend").textContent = t("每日消息分布", "Daily messages");
         $("hint").textContent = t("选择日期查看明细", "Select a day for details");
-        $("method").textContent = t(
-          "如何计算占比与复核分类",
-          "How to read the shares and review labels",
-        );
-        $("explain").textContent = t(
-          "每条消息只计一次。提问和纠正归入老师，需求和命令归入执行者。其他与待复核都不计入两个占比。书页越密，对应的角色占比越高。分类模型分别判断意图与期待结果，有分歧时再做一次判断。至少两次给出相同的明确标签才会自动归类，其余留待复核。占比不能衡量学习成效。可用 askmirror recent 和 askmirror label 修正误判。",
-          "Each submission counts once. Questions and corrections count toward teacher, tasks toward executor. Both shares exclude Other and Review. Two matching labels are required, with a third pass if the first two disagree. Denser pages indicate a larger share. Labels estimate intent. They cannot measure learning outcomes. Use askmirror recent and askmirror label to fix mistakes.",
-        );
         $("privacyText").textContent = t(
-          "本地快照，仅含按日汇总的次数",
-          "Offline snapshot with daily counts only",
+          "本地快照，包含消息原文。分享前请检查内容。",
+          "Offline snapshot with message text. Check before sharing.",
         );
         $("snapshot").textContent = t("生成于 ", "Generated ") + data.time;
         document.querySelectorAll("[data-days]").forEach((b) => {
@@ -1476,7 +1479,7 @@
         const detail = (zh, en) => '<span class="roleDetail">' + t(zh, en) + "</span>";
         $("leftNum").innerHTML = msg(q + c) + detail(" · 提问与纠正", " · Teacher");
         $("rightNum").innerHTML = msg(a) + detail(" · 需求与命令", " · Executor");
-        $("legend").classList.toggle("large", amount(counts) >= 10000);
+        $("legend").classList.toggle("large", amount(counts) >= 1000);
         drawBook(share, valid);
         $("legend").innerHTML =
           counts
@@ -1496,27 +1499,11 @@
           "</span><b>" +
           amount(counts) +
           "</b></div>";
-        const notes = [];
-        if (amount(counts))
-          notes.push(
-            t(
-              "占比按 " + valid + " 条提问、纠正和需求计算。",
-              "Shares use " + valid + " questions, corrections and tasks.",
-            ),
-          );
-        if (counts[4])
-          notes.push(
-            t(
-              "用 askmirror recent --review 查看 " + counts[4] + " 条待复核记录。",
-              "Use askmirror recent --review to inspect " + counts[4] + " unresolved entries.",
-            ),
-          );
-        if (excluded)
-          notes.push(
-            t("已单独保留 " + excluded + " 条旧版自动分类。", excluded + " legacy labels excluded."),
-          );
-        $("quality").textContent = notes.join(" ");
-        $("quality").hidden = !notes.length;
+        $("legacyNotice").hidden = !excluded;
+        $("legacyNotice").textContent = t(
+          "已单独保留 " + excluded + " 条旧版自动分类，未计入占比。",
+          excluded + " legacy labels are excluded from the shares.",
+        );
         $("empty").hidden = !!valid;
         $("empty").textContent = amount(counts)
           ? t("本期没有可计入占比的消息。", "No comparable messages in this period.")
@@ -1569,6 +1556,44 @@
             .join("");
           $("readSum").innerHTML =
             "<span>" + t("当日合计", "Daily total") + "</span><b>" + amount(v) + "</b>";
+          $("messagesTitle").textContent = dayText(day) + t(" · 消息记录", " · Messages");
+          const filters = $("messageFilters");
+          filters.replaceChildren();
+          filters.setAttribute("aria-label", t("消息类型", "Message type"));
+          ["all", ...kinds].forEach((kind, index) => {
+            const button = document.createElement("button"), count = document.createElement("span");
+            button.type = "button";
+            button.dataset.kind = kind;
+            button.setAttribute("aria-pressed", kind === messageKind);
+            button.append(document.createTextNode(index === 0 ? t("全部", "All") : names()[index - 1]));
+            count.textContent = index === 0 ? amount(v) : v[index - 1];
+            button.append(count);
+            button.onclick = () => { messageKind = kind; inspect(day); $("messageFilters").querySelector('[data-kind="' + kind + '"]').focus(); };
+            filters.appendChild(button);
+          });
+          const list = $("messageList");
+          list.replaceChildren();
+          const messages = (data.messages || []).filter((m) => m[1].slice(0, 10) === day && (filter === "all" || m[2] === filter) && (messageKind === "all" || m[3] === messageKind));
+          if (!messages.length) {
+            const empty = document.createElement("p");
+            empty.className = "messages-empty";
+            empty.textContent = data.demo ? t("示例报告不包含消息原文。", "Sample report has no message text.") : t("这个分类没有消息。", "No messages in this category.");
+            list.appendChild(empty);
+          }
+          for (const [id, at, source, label, text] of messages) {
+            const entry = document.createElement("article"), meta = document.createElement("div"), time = document.createElement("time"), info = document.createElement("span"), body = document.createElement("div");
+            entry.className = "message-entry";
+            meta.className = "message-meta";
+            time.className = "message-time";
+            time.dateTime = at;
+            time.textContent = at.slice(11, 19);
+            info.textContent = (source === "codex" ? "Codex" : "Claude Code") + " · " + (names()[kinds.indexOf(label)] || label);
+            body.className = "message-text" + (text === null ? " message-missing" : "");
+            body.textContent = text === null ? t("原始会话中未找到这条消息。", "Message not found in local transcripts.") : text;
+            meta.append(time, info);
+            entry.append(meta, body);
+            list.appendChild(entry);
+          }
           Array.from(bars.children).forEach((b, i) => {
             b.setAttribute("aria-pressed", dates[i] === day);
             b.tabIndex = dates[i] === day ? 0 : -1;
@@ -1598,9 +1623,6 @@
           if (days === 7 || i % Math.ceil(days / 5) === Math.floor(days / 10))
             el.innerHTML += "<span>" + short(d) + "</span>";
           el.onclick = () => inspect(d);
-          el.onpointerenter = (e) => {
-            if (e.pointerType === "mouse" && !bars.contains(document.activeElement)) inspect(d);
-          };
           el.onkeydown = (e) => {
             const move = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0;
             if (move && dates[i + move]) {

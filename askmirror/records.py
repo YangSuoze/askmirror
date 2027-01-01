@@ -7,9 +7,37 @@ from contextlib import contextmanager
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
-from .classifier import ALL_LABELS, LABELS, REASONS
+from .classifier import LABELS, REASONS
 
 SOURCES = {"codex": "Codex", "claude": "Claude Code"}
+
+
+def _stored(label):
+    # v3 clients can still open the journal. They see progress checks as neutral.
+    if label not in LABELS:
+        raise ValueError("Invalid label")
+    return "other" if label == "status" else label
+
+
+def _mark_status(conn, num, label):
+    if label == "status":
+        conn.execute("INSERT INTO status_checks(event_id) VALUES (?)", (num,))
+
+
+def _status_schema(conn):
+    # Keep the existing events table, its CHECK constraints, IDs and foreign keys.
+    # A relabel from any client must discard the old subtype.
+    conn.execute("""CREATE TABLE IF NOT EXISTS status_checks (
+                    event_id INTEGER PRIMARY KEY REFERENCES events(id))""")
+    conn.execute("""CREATE TRIGGER IF NOT EXISTS clear_status_on_edit
+                    AFTER UPDATE OF label ON events BEGIN
+                    DELETE FROM status_checks WHERE event_id=NEW.id;
+                    END""")
+    conn.execute("""CREATE VIEW IF NOT EXISTS classified_entries AS
+                    SELECT id,at,source,method,contextual,
+                        CASE WHEN s.event_id IS NOT NULL THEN 'status'
+                             WHEN e.label='review' THEN 'other' ELSE e.label END AS label
+                    FROM events e LEFT JOIN status_checks s ON s.event_id=e.id""")
 
 
 def home() -> Path:
@@ -39,7 +67,7 @@ def _initialize(conn):
             id INTEGER PRIMARY KEY,
             at TEXT NOT NULL,
             source TEXT NOT NULL CHECK(source IN ('codex','claude')),
-            label TEXT NOT NULL CHECK(label IN {ALL_LABELS}),
+            label TEXT NOT NULL CHECK(label IN ('question','correction','task','other','review')),
             method TEXT NOT NULL CHECK(method IN {tuple(REASONS)}),
             contextual INTEGER NOT NULL DEFAULT 0 CHECK(contextual IN (0,1))
         )""")
@@ -68,6 +96,7 @@ def database(folder: Path):
     try:
         with conn:
             _initialize(conn)
+            _status_schema(conn)
             yield conn
     finally:
         conn.close()
@@ -78,13 +107,14 @@ def session_hint(session, num):
     return hashlib.sha256(f"{num}/{session}".encode("utf-8", "surrogatepass")).digest()
 
 
-def record(folder, source, label="review", method="processing", *, session=None):
+def record(folder, source, label="other", method="processing", *, session=None):
     timestamp = datetime.now().astimezone().isoformat(timespec="seconds")
     with database(folder) as conn:
         num = conn.execute(
             "INSERT INTO events(at,source,label,method) VALUES (?,?,?,?)",
-            (timestamp, source, label, method),
+            (timestamp, source, _stored(label), method),
         ).lastrowid
+        _mark_status(conn, num, label)
         if isinstance(session, str) and session:
             conn.execute("""CREATE TABLE IF NOT EXISTS live_hints (
                          event_id INTEGER PRIMARY KEY REFERENCES events(id), hint BLOB NOT NULL)""")
@@ -95,30 +125,30 @@ def record(folder, source, label="review", method="processing", *, session=None)
 def complete(folder, event_id, decision, contextual):
     # A manual edit made while inference is in flight always wins.
     with database(folder) as conn:
-        conn.execute(
+        changed = conn.execute(
             """UPDATE events SET label=?,method=?,contextual=?
                        WHERE id=? AND method='processing'""",
-            (decision.label, decision.reason, int(contextual), event_id),
-        )
+            (_stored(decision.label), decision.reason, int(contextual), event_id),
+        ).rowcount
+        if changed:
+            _mark_status(conn, event_id, decision.label)
 
 
 def relabel(folder, event_id, label):
-    if label not in LABELS:
-        raise ValueError("Invalid label")
     with database(folder) as conn:
         if not conn.execute(
-            "UPDATE events SET label=?, method='manual' WHERE id=?", (label, event_id)
+            "UPDATE events SET label=?, method='manual' WHERE id=?", (_stored(label), event_id)
         ).rowcount:
             raise ValueError(f"No such event / 找不到记录 #{event_id}")
+        _mark_status(conn, event_id, label)
 
 
-def recent(folder, limit, review=False):
+def recent(folder, limit):
     with database(folder) as conn:
         return conn.execute(
-            """SELECT id,at,source,label,method,contextual FROM events
-                             WHERE (?=0 OR label='review')
+            """SELECT id,at,source,label,method,contextual FROM classified_entries
                              ORDER BY julianday(at) DESC, id DESC LIMIT ?""",
-            (int(review), limit),
+            (limit,),
         ).fetchall()
 
 
@@ -129,7 +159,7 @@ def daily(folder: Path, days=0, source="all"):
         rows = conn.execute(
             """
             SELECT substr(at,1,10),source,CASE WHEN method='legacy' THEN 'legacy' ELSE label END,count(*)
-            FROM events WHERE at >= ? AND substr(at,1,10) <= ? AND (?='all' OR source=?)
+            FROM classified_entries WHERE at >= ? AND substr(at,1,10) <= ? AND (?='all' OR source=?)
             GROUP BY 1,2,3 ORDER BY 1,2""",
             (start, today.isoformat(), source, source),
         )
@@ -137,7 +167,7 @@ def daily(folder: Path, days=0, source="all"):
 
 
 def summarize(rows):
-    counts = dict.fromkeys(ALL_LABELS, 0)
+    counts = dict.fromkeys(LABELS, 0)
     excluded = 0
     for _, _, label, count in rows:
         if label == "legacy":
@@ -199,7 +229,8 @@ def save_history(folder, token, at, source, decision, contextual):
             return False
         num = conn.execute(
             "INSERT INTO events(at,source,label,method,contextual) VALUES (?,?,?,?,?)",
-            (at, source, decision.label, decision.reason, int(contextual)),
+            (at, source, _stored(decision.label), decision.reason, int(contextual)),
         ).lastrowid
+        _mark_status(conn, num, decision.label)
         conn.execute("INSERT INTO history_keys VALUES (?,?)", (token, num))
         return True

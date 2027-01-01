@@ -47,61 +47,78 @@ class ProviderTests(unittest.TestCase):
         self.reply = self.client.getresponse.return_value
         self.reply.status = 200
 
-    def replies(self, wrap, *intents):
-        output = []
-        for i, intent in enumerate(intents):
-            content = {"intent": intent}
-            if i == 0:
-                content["act"] = "private-paraphrase"
-            output.append(json.dumps(wrap(json.dumps(content))).encode())
-        self.reply.read.side_effect = output
+    def respond(self, wrap, intent):
+        self.reply.read.return_value = json.dumps(wrap(json.dumps({"intent": intent}))).encode()
 
     def request(self, index=0):
         method, path, data, headers = self.client.request.call_args_list[index].args
         self.assertEqual(method, "POST")
-        self.assertNotIn(b"private-paraphrase", data)
         return path, json.loads(data), headers
 
-    def test_responses_private_by_default_and_agreement(self):
+    def test_responses_single_call_private_by_default(self):
         settings = Settings(provider="openai")
         check_model(settings)
         self.https.assert_not_called()
-        self.replies(response, "question", "teach")
+        self.respond(response, "question")
         decision = classify("explain", settings, {"assistant": "private-context"})
         self.assertEqual(decision, Decision("question"))
-        self.assertEqual(self.https.call_count, 2)
+        self.assertEqual(self.https.call_count, 1)
         self.assertEqual(self.https.call_args.args[0], "api.openai.com")
-        for i in range(2):
-            path, body, headers = self.request(i)
-            self.assertEqual(path, "/v1/responses")
-            self.assertEqual(headers["Authorization"], "Bearer test-openai")
-            self.assertFalse(body["store"])
-            spec = body["text"]["format"]
-            self.assertEqual(spec["type"], "json_schema")
-            self.assertTrue(spec["strict"])
-            self.assertEqual(spec["schema"]["required"], ["intent"] if i else ["act", "intent"])
-            self.assertIn("explain", body["input"][0]["content"])
-            self.assertNotIn("private-context", json.dumps(body))
-            self.assertNotIn("test-openai", json.dumps(body))
+        path, body, headers = self.request()
+        self.assertEqual(path, "/v1/responses")
+        self.assertEqual(headers["Authorization"], "Bearer test-openai")
+        self.assertFalse(body["store"])
+        spec = body["text"]["format"]
+        self.assertEqual(spec["type"], "json_schema")
+        self.assertTrue(spec["strict"])
+        self.assertEqual(spec["schema"]["required"], ["intent"])
+        self.assertIn("explain", body["input"][0]["content"])
+        self.assertNotIn("private-context", json.dumps(body))
+        self.assertNotIn("test-openai", json.dumps(body))
 
-    def test_messages_with_context_and_tiebreaker(self):
+    def test_check_ins_use_the_same_contract_for_all_api_providers(self):
+        for wrap, config in (
+            (response, Settings(provider="openai")),
+            (message, Settings(provider="anthropic")),
+            (
+                completion,
+                Settings(
+                    provider="openai-compatible",
+                    model="mock",
+                    base_url="https://example.org/v1",
+                    response_format="json_schema",
+                ),
+            ),
+        ):
+            with self.subTest(provider=config.provider):
+                self.client.request.reset_mock()
+                self.respond(wrap, "status")
+                self.assertEqual(classify("Is it ready?", config), Decision("status"))
+                self.assertIn('"status"', json.dumps(self.request(0)[1]))
+                self.client.request.assert_called_once()
+
+    def test_other_label_never_triggers_an_additional_api_call(self):
+        self.respond(response, "other")
+        self.assertEqual(classify("unclear", Settings(provider="openai")), Decision("other"))
+        self.client.request.assert_called_once()
+
+    def test_messages_one_call_with_context(self):
         settings = Settings(provider="anthropic", context=True)
-        self.replies(message, "correction", "execute", "correction")
+        self.respond(message, "correction")
         decision = classify(
             "try again", settings, {"user": "previous-human", "assistant": "previous-ai"}
         )
-        self.assertEqual(decision, Decision("correction", "majority"))
-        self.assertEqual(self.https.call_count, 3)
+        self.assertEqual(decision, Decision("correction"))
+        self.assertEqual(self.https.call_count, 1)
         self.assertEqual(self.https.call_args.args[0], "api.anthropic.com")
-        for i in range(3):
-            path, body, headers = self.request(i)
-            self.assertEqual(path, "/v1/messages")
-            self.assertEqual(headers["anthropic-version"], "2023-06-01")
-            self.assertEqual(headers["x-api-key"], "test-anthropic")
-            self.assertNotIn("Authorization", headers)
-            self.assertEqual(body["output_config"]["format"]["type"], "json_schema")
-            self.assertIn("previous-human", body["messages"][0]["content"])
-            self.assertIn("previous-ai", body["messages"][0]["content"])
+        path, body, headers = self.request()
+        self.assertEqual(path, "/v1/messages")
+        self.assertEqual(headers["anthropic-version"], "2023-06-01")
+        self.assertEqual(headers["x-api-key"], "test-anthropic")
+        self.assertNotIn("Authorization", headers)
+        self.assertEqual(body["output_config"]["format"]["type"], "json_schema")
+        self.assertIn("previous-human", body["messages"][0]["content"])
+        self.assertIn("previous-ai", body["messages"][0]["content"])
 
     def test_compatible_schema_and_dedicated_key(self):
         settings = Settings(
@@ -110,7 +127,7 @@ class ProviderTests(unittest.TestCase):
             model="vendor/model:small",
             response_format="json_schema",
         )
-        self.replies(completion, "task", "execute")
+        self.respond(completion, "task")
         self.assertEqual(classify("do it", settings), Decision("task"))
         self.assertEqual(self.https.call_args.args, ("example.org", 443))
         path, body, headers = self.request()
@@ -170,14 +187,14 @@ class ProviderTests(unittest.TestCase):
             self.https.reset_mock()
 
     def test_invalid_payloads_and_incomplete_decisions(self):
-        first = '{"intent":"task","act":"write"}'
+        first = '{"intent":"task"}'
         for data in (
             b"html text",
             b"[]",
             b"x" * 1_000_001,
             json.dumps(response("not-json")).encode(),
-            json.dumps(response('{"act":"a","intent":"unknown"}')).encode(),
-            json.dumps(response('{"intent":"task"}')).encode(),
+            json.dumps(response('{"intent":"unknown"}')).encode(),
+            json.dumps(response("{}")).encode(),
             json.dumps(response('{"intent":"task","act":"a","extra":"b"}')).encode(),
             json.dumps({**response(first), "status": "incomplete"}).encode(),
             json.dumps({**response(first), "error": {"code": "failed"}}).encode(),
@@ -192,7 +209,9 @@ class ProviderTests(unittest.TestCase):
             with self.assertRaises(ModelError) as err:
                 classify("private", Settings(provider="openai"))
             self.assertEqual(err.exception.code, "invalid")
-        self.reply.read.side_effect = [json.dumps(response(first)).encode(), TimeoutError()]
+        self.client.request.reset_mock()
+        self.reply.read.side_effect = TimeoutError()
         with self.assertRaises(ModelError) as err:
             classify("private", Settings(provider="openai"))
         self.assertEqual(err.exception.code, "timeout")
+        self.client.request.assert_called_once()

@@ -15,6 +15,8 @@ Try putting the answer in your own words. Wherever you get stuck, you’ve found
 
 **AskMirror** helps you reflect on your week with Codex and Claude Code. See how often you asked a question, corrected an answer or handed off a task.
 
+Check-ins like “Is it done yet?” have their own count and are excluded from both shares. Select a day in the chart to see matching local messages and timestamps. Reports contain message text, so check them before sharing.
+
 ## Quick start
 
 If Codex or Claude Code has saved conversations on this device, you can review them as soon as you install AskMirror.
@@ -24,7 +26,7 @@ If Codex or Claude Code has saved conversations on this device, you can review t
 Install with [uv](https://docs.astral.sh/uv/) on macOS, Linux or Windows. No Git required.
 
 ```sh
-uv tool install https://github.com/YangSuoze/askmirror/releases/download/v0.5.0/askmirror-0.5.0-py3-none-any.whl
+uv tool install https://github.com/YangSuoze/askmirror/releases/download/v0.6.0/askmirror-0.6.0-py3-none-any.whl
 ```
 
 Upgrading with uv? Replace `uv tool install` with `uv tool install --reinstall`, then repeat step 2.
@@ -44,7 +46,7 @@ Choose one row. Replace `both` with `codex` or `claude` for one client. Change `
 
 AskMirror groups locally saved messages by their original dates and opens an offline report. Select a day to see how many questions you asked, how often you corrected an answer and how many tasks you handed off.
 
-> **Privacy and cost**　Ollama runs locally. For API imports, check the message count, estimated requests and any available cost estimate before confirming. The service receives historical message text and may charge for two or three calls per message. Previous turns are off by default for APIs. Use `--history skip` to skip the import. [Privacy and limitations](guide.en.md#privacy-and-limitations)
+> **Privacy and cost**　Ollama runs locally. For API imports, check the message count, estimated requests and any available cost estimate before confirming. The service receives historical message text and may charge for one classification request per message. Previous turns are off by default for APIs. Use `--history skip` to skip the import. [Privacy and limitations](guide.en.md#privacy-and-limitations)
 
 ### 3. Keep your journal up to date
 

@@ -17,9 +17,24 @@ def _text(content):
         part["text"]
         for part in content
         if isinstance(part, dict)
-        and part.get("type") in ("text", "output_text")
+        and part.get("type") in ("text", "Text", "output_text")
         and isinstance(part.get("text"), str)
     )
+
+
+def form_reply(text):
+    """Desktop question cards are one reply. Strip IDs and separate the AI's question."""
+    if not text.strip().startswith("<send_user_message_question_reply>"):
+        return text, ""
+    try:
+        parts = json.loads(text.strip().split(">", 1)[1].rsplit("</", 1)[0])
+        if not isinstance(parts, list):
+            return "", ""
+        answers = "\n".join(part["answer"] for part in parts)
+        questions = "\n".join(part["question"] for part in parts)
+        return answers, questions
+    except (TypeError, ValueError, KeyError, IndexError, RecursionError):
+        return "", ""
 
 
 def message(source, row, session):
@@ -30,6 +45,14 @@ def message(source, row, session):
         if not isinstance(payload, dict):
             return None
         if row.get("type") == "event_msg":
+            if payload.get("type") == "item_completed":
+                item = payload.get("item")
+                if not isinstance(item, dict):
+                    return None
+                if item.get("type") == "UserMessage":
+                    return ("user", _text(item.get("content")))
+                if item.get("type") == "AgentMessage" and item.get("phase") != "commentary":
+                    return ("assistant", _text(item.get("content")))
             if payload.get("type") == "user_message":
                 return ("user", _text(payload.get("message")))
             if payload.get("type") == "agent_message" and payload.get("phase") != "commentary":
@@ -109,6 +132,10 @@ def previous_turn(source, event):
             item = message(source, json.loads(line), session)
         except (ValueError, RecursionError):
             continue
+        if source == "codex" and item and item[0] == "user":
+            if item[1].lstrip().startswith("<heartbeat>"):
+                continue
+            item = ("user", form_reply(item[1])[0])
         if item and item[1].strip():
             dialog.append((item[0], item[1].strip()))
     # Hosts can flush the current prompt before or just after starting the hook.

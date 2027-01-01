@@ -23,25 +23,21 @@ def evaluate(cases, predict):
         if expected != actual:
             print(f"#{i}: {expected} -> {actual}", flush=True)
     correct = sum(results[label, label] for label in LABELS)
-    review = sum(results[label, "review"] for label in LABELS)
-    decided = len(cases) - review
-    print("expected", *LABELS, "review")
+    print("expected", *LABELS)
     for label in LABELS:
-        print(label, *(results[label, choice] for choice in (*LABELS, "review")))
-    print(f"{correct} correct, {decided - correct} wrong, {review} review, {len(cases)} total")
-    print(f"Coverage {decided / len(cases):.1%}, accuracy over all {correct / len(cases):.1%}")
-    if decided:
-        print(f"Accuracy on decisions {correct / decided:.1%}")
+        print(label, *(results[label, choice] for choice in LABELS))
+    print(f"{correct} correct, {len(cases) - correct} wrong, {len(cases)} total")
+    print(f"Accuracy {correct / len(cases):.1%}")
     print(f"Median {median(times):.3f}s")
 
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Synthetic evaluation. API mode may incur 2–3 requests per example."
+        description="Synthetic evaluation. API mode may incur one request per example."
     )
     add_model_options(parser)
     parser.set_defaults(provider="ollama")
-    parser.add_argument("--set", choices=["dialogues", "holdout"], default="dialogues")
+    parser.add_argument("--set", choices=["dialogues", "holdout", "checkins"], default="dialogues")
     args = parser.parse_args()
     try:
         config = options(args)

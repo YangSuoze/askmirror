@@ -1,4 +1,4 @@
-"""Explicit, local history import. Never cache transcript text on disk."""
+"""Explicit history import and local transcript matching for reports."""
 
 import hashlib
 import json
@@ -13,8 +13,8 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 from . import records
-from .classifier import ADJUDICATE, INTENT, OUTCOME, classify, model_inputs
-from .context import message
+from .classifier import INTENT, classify, model_input
+from .context import form_reply, message
 from .integration import config_path
 from .providers import ModelError
 
@@ -125,6 +125,7 @@ WRAPPERS = (
     "<feedback>",
     "<turn_aborted>",
     "<environment_context>",
+    "<heartbeat>",
     "<subagent_notification>",
 )
 
@@ -137,12 +138,16 @@ def transcript(source, path, stream, plan, start, now, context):
     user = answer = ""
     fork_start = None
     occurrences = Counter()
+    last_user = None
+    completed_ids = set()
+    automated = False
     for row in rows(stream, plan):
         if source == "codex" and row.get("type") == "session_meta":
             info = row.get("payload")
             if not isinstance(info, dict):
                 return
             origin = info.get("source")
+            automated = origin == "exec"
             if (
                 (isinstance(origin, dict) and "subagent" in origin)
                 or origin == "subagent"
@@ -177,6 +182,30 @@ def transcript(source, path, stream, plan, start, now, context):
             continue
         if text.lstrip().startswith(WRAPPERS):
             continue
+        if source == "codex":
+            payload = row["payload"]
+            completed = payload["type"] == "item_completed"
+            if completed:
+                if automated:
+                    continue
+                info = payload["item"]
+                uid = info.get("client_id") or info.get("id")
+                if isinstance(uid, str) and uid:
+                    if uid in completed_ids:
+                        continue
+                    completed_ids.add(uid)
+            # Some clients emit both wire representations for one submission.
+            # A repeated submission of the same kind is a distinct user action.
+            marker = payload.get("turn_id") or row.get("timestamp")
+            if last_user == (not completed, marker, text) and marker:
+                last_user = None
+                continue
+            last_user = (completed, marker, text)
+            text, question = form_reply(text)
+            if not text.strip():
+                continue
+            if question and context:
+                answer = question[-850:]
         previous = {}
         if context and answer:
             previous["assistant"] = answer
@@ -200,9 +229,56 @@ def transcript(source, path, stream, plan, start, now, context):
             occurrences[instant] += 1
             identity = [source, session, instant, occurrences[instant]]
         token = hashlib.sha256(json.dumps(identity).encode()).digest()
-        # One character beyond the classifier limit is enough to trigger the
-        # too-long review path. Truncated prompts are never classified.
-        yield Prompt(source, at, token, session, text[:6601], previous)
+        yield Prompt(source, at, token, session, text, previous)
+
+
+def report_messages(folder):
+    """Match existing journal entries to local transcripts without changing labels."""
+    with records.database(folder) as conn:
+        tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        token = "h.token" if "history_keys" in tables else "NULL"
+        hint = "l.hint" if "live_hints" in tables else "NULL"
+        joins = " LEFT JOIN history_keys h ON h.event_id=e.id" if "history_keys" in tables else ""
+        joins += " LEFT JOIN live_hints l ON l.event_id=e.id" if "live_hints" in tables else ""
+        rows = conn.execute(
+            "SELECT e.id,e.at,e.source,e.label,"
+            + token
+            + ","
+            + hint
+            + " FROM classified_entries e"
+            + joins
+            + " WHERE e.method != 'legacy'"
+            + " ORDER BY julianday(e.at),e.id"
+        ).fetchall()
+    tokens = {token: num for num, at, src, label, token, hint in rows if token is not None}
+    live = [
+        (num, at, src, hint) for num, at, src, label, token, hint in rows if token is None and hint
+    ]
+    found = {}
+    plan = Plan()
+    now = datetime.now().astimezone()
+    for source in records.SOURCES:
+        for path in paths(source, plan):
+            try:
+                with path.open("rb") as stream:
+                    for prompt in transcript(source, path, stream, plan, None, now, False):
+                        num = tokens.get(prompt.token)
+                        if num is not None:
+                            found.setdefault(num, prompt.text)
+                        else:
+                            matches = [
+                                num
+                                for num, at, src, hint in live
+                                if src == source
+                                and num not in found
+                                and hint == records.session_hint(prompt.session, num)
+                                and abs((timestamp(at) - prompt.at).total_seconds()) <= 10
+                            ]
+                            if len(matches) == 1:
+                                found[matches[0]] = prompt.text
+            except OSError:
+                plan.unreadable += 1
+    return [[num, at, src, label, found.get(num)] for num, at, src, label, _, _ in rows]
 
 
 def scan(folder, profiles, days, limit=None):
@@ -266,36 +342,29 @@ def estimate(plan, profiles, price=None):
         )
         if not items:
             continue
-        calls = first = extra = 0
+        calls = input_bytes = 0
         for p in items:
-            inputs = model_inputs(p.text, settings, p.previous)
-            if inputs:
+            payload = model_input(p.text, settings, p.previous)
+            if payload is not None:
                 calls += 1
-                payload, goal = inputs
-                first += len((INTENT + payload + OUTCOME + goal).encode())
-                extra += len((ADJUDICATE + payload).encode())
+                input_bytes += len((INTENT + payload).encode())
         if len(items) > calls:
-            print(f"  超长，直接待复核 / too long for inference {len(items) - calls}")
+            print(f"  超长，计入其他 / too long for inference {len(items) - calls}")
         if not calls:
             continue
-        print(
-            f"  {settings.provider} · {settings.model} · 推理请求 / requests {2 * calls}–{3 * calls}"
-        )
+        print(f"  {settings.provider} · {settings.model} · 推理请求 / requests {calls}")
         if settings.provider == "ollama":
             continue
         remote = True
         print(f"  {settings.base_url} · 上一轮片段 / previous turn = {settings.context}")
         rates = price or RATES.get((settings.provider, settings.model))
-        # Approximate 3 UTF-8 bytes/token, 100 schema/framing tokens and 48 output
-        # tokens per request. The two scenarios differ in tie-breaker count only.
-        inputs = (math.ceil(first / 3) + 200 * calls, math.ceil((first + extra) / 3) + 300 * calls)
-        outputs = (96 * calls, 144 * calls)
-        print(
-            f"  估算 tokens / estimated · input {inputs[0]}–{inputs[1]} · output {outputs[0]}–{outputs[1]}"
-        )
+        # Approximate 3 UTF-8 bytes/token, plus framing and one JSON label.
+        inputs = math.ceil(input_bytes / 3) + 100 * calls
+        outputs = 12 * calls
+        print(f"  估算 tokens / estimated · input {inputs} · output {outputs}")
         if rates:
-            low, high = [(i * rates[0] + o * rates[1]) / 1e6 for i, o in zip(inputs, outputs)]
-            print(f"  粗估 / estimate USD {low:.5f}–{high:.5f} · 非上限 / not a cap")
+            cost = (inputs * rates[0] + outputs * rates[1]) / 1e6
+            print(f"  粗估 / estimate USD {cost:.5f} · 非上限 / not a cap")
         else:
             print("  未知单价 / for a USD estimate add --price INPUT OUTPUT (per 1M tokens)")
     if plan.invalid or plan.unreadable:
