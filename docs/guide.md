@@ -16,7 +16,7 @@ uv tool install https://github.com/YangSuoze/askmirror/archive/refs/tags/v0.7.0.
 
 若终端找不到 `askmirror`，执行 `uv tool update-shell` 后重开终端。
 
-**单文件安装**　从 [发行页直接下载 askmirror.pyz](https://github.com/YangSuoze/askmirror/releases/latest/download/askmirror.pyz)，把下文的 `askmirror` 换成 `python3 askmirror.pyz`，Windows 可用 `py -3 askmirror.pyz`。需要带 SQLite 的 Python 3.9+，无需 uv、Git 或第三方 Python 包。安装后运行副本在 `~/.askmirror/askmirror.pyz`，请保留所用的 Python 环境。
+**单文件安装**　从 [发行页直接下载 askmirror.pyz](https://github.com/YangSuoze/askmirror/releases/latest/download/askmirror.pyz)，把下文的 `askmirror` 换成 `python3 askmirror.pyz`，Windows 可用 `py -3 askmirror.pyz`。需要带 SQLite 的 Python 3.9+，无需 uv、Git 或第三方 Python 包。安装后运行副本在 `~/.askmirror/askmirror.pyz`，请保留所用的 Python 环境。 发行附件可能晚于上方版本，可用 `python3 askmirror.pyz --version` 确认。
 
 ## 选择分类模型
 

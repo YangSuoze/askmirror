@@ -14,7 +14,7 @@ uv tool install https://github.com/YangSuoze/askmirror/archive/refs/tags/v0.7.0.
 
 With Git installed, you can also install from source using `uv tool install git+https://github.com/YangSuoze/askmirror.git`.
 
-If your shell cannot find the executable, run `uv tool update-shell` and restart the terminal. Alternatively, download [askmirror.pyz](https://github.com/YangSuoze/askmirror/releases/latest/download/askmirror.pyz) and replace `askmirror` with `python3 askmirror.pyz` in each command. On Windows, use `py -3 askmirror.pyz`. Requires Python 3.9 or newer with SQLite and no extra Python packages.
+If your shell cannot find the executable, run `uv tool update-shell` and restart the terminal. Alternatively, download [askmirror.pyz](https://github.com/YangSuoze/askmirror/releases/latest/download/askmirror.pyz) and replace `askmirror` with `python3 askmirror.pyz` in each command. On Windows, use `py -3 askmirror.pyz`. Requires Python 3.9 or newer with SQLite and no extra Python packages. Release assets may lag behind the version above. Check with `python3 askmirror.pyz --version`.
 
 ### Choose a classifier
 

@@ -31,7 +31,7 @@ uv tool install https://github.com/YangSuoze/askmirror/archive/refs/tags/v0.7.0.
 
 已用 uv 安装旧版？把上面的 `uv tool install` 换成 `uv tool install --reinstall`，再运行第 2 步。
 
-已有 Python 3.9+ 也可以直接[下载单文件版](https://github.com/YangSuoze/askmirror/releases/latest/download/askmirror.pyz)。在下载目录执行后续命令时，把 `askmirror` 换成 `python3 askmirror.pyz`，Windows 用 `py -3 askmirror.pyz`。[全部下载与校验文件](https://github.com/YangSuoze/askmirror/releases/latest)
+已有 Python 3.9+ 也可以直接[下载单文件版](https://github.com/YangSuoze/askmirror/releases/latest/download/askmirror.pyz)。发行附件可能晚于上方版本，下载后请用 `python3 askmirror.pyz --version` 确认。在下载目录执行后续命令时，把 `askmirror` 换成 `python3 askmirror.pyz`，Windows 用 `py -3 askmirror.pyz`。[全部下载与校验文件](https://github.com/YangSuoze/askmirror/releases/latest)
 
 ### 2. 导入过去一周，打开第一份复盘
 

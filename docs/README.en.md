@@ -31,7 +31,7 @@ uv tool install https://github.com/YangSuoze/askmirror/archive/refs/tags/v0.7.0.
 
 Upgrading with uv? Replace `uv tool install` with `uv tool install --reinstall`, then repeat step 2.
 
-Already have Python 3.9+? [Download askmirror.pyz](https://github.com/YangSuoze/askmirror/releases/latest/download/askmirror.pyz). From your downloads directory, replace `askmirror` in the commands below with `python3 askmirror.pyz` or `py -3 askmirror.pyz` on Windows. [All downloads and checksums](https://github.com/YangSuoze/askmirror/releases/latest)
+Already have Python 3.9+? [Download askmirror.pyz](https://github.com/YangSuoze/askmirror/releases/latest/download/askmirror.pyz). From your downloads directory, replace `askmirror` in the commands below with `python3 askmirror.pyz` or `py -3 askmirror.pyz` on Windows. [All downloads and checksums](https://github.com/YangSuoze/askmirror/releases/latest) Release assets may lag behind the version above. Check with `python3 askmirror.pyz --version`.
 
 ### 2. Review your past week
 
