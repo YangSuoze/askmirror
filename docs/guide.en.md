@@ -6,14 +6,16 @@
 
 ## Install
 
-Use [uv](https://docs.astral.sh/uv/) and Git to install the CLI. The demo requires no model or credentials.
+Install the CLI from the release wheel with [uv](https://docs.astral.sh/uv/). The demo requires no model or credentials.
 
 ```sh
-uv tool install git+https://github.com/YangSuoze/askmirror.git
+uv tool install https://github.com/YangSuoze/askmirror/releases/download/v0.4.0/askmirror-0.4.0-py3-none-any.whl
 askmirror report --demo --lang en
 ```
 
-If your shell cannot find the executable, run `uv tool update-shell` and restart the terminal. Alternatively, download [askmirror.pyz](https://github.com/YangSuoze/askmirror/releases/latest) and replace `askmirror` with `python3 askmirror.pyz` in each command. On Windows, use `py -3 askmirror.pyz`. Requires Python 3.9 or newer with SQLite and no extra Python packages.
+With Git installed, you can also install from source using `uv tool install git+https://github.com/YangSuoze/askmirror.git`.
+
+If your shell cannot find the executable, run `uv tool update-shell` and restart the terminal. Alternatively, download [askmirror.pyz](https://github.com/YangSuoze/askmirror/releases/latest/download/askmirror.pyz) and replace `askmirror` with `python3 askmirror.pyz` in each command. On Windows, use `py -3 askmirror.pyz`. Requires Python 3.9 or newer with SQLite and no extra Python packages.
 
 ### Choose a classifier
 

@@ -15,14 +15,16 @@ In this example, **61 questions and 18 corrections** count toward learning. **60
 
 ## Quick start
 
-With [uv](https://docs.astral.sh/uv/) and Git, try the sample report without credentials or access to your conversations.
+[Download the offline demo](https://github.com/YangSuoze/askmirror/releases/latest/download/demo.html) and open it in your browser. It uses synthetic counts and requires no installation or credentials.
+
+Install with [uv](https://docs.astral.sh/uv/) on macOS, Linux or Windows. No Git required.
 
 ```sh
-uv tool install git+https://github.com/YangSuoze/askmirror.git
+uv tool install https://github.com/YangSuoze/askmirror/releases/download/v0.4.0/askmirror-0.4.0-py3-none-any.whl
 askmirror report --demo --lang en
 ```
 
-Already have Python 3.9+? Download [askmirror.pyz](https://github.com/YangSuoze/askmirror/releases/latest) and replace `askmirror` with `python3 askmirror.pyz`.
+Already have Python 3.9+? [Download askmirror.pyz](https://github.com/YangSuoze/askmirror/releases/latest/download/askmirror.pyz). Run `python3 askmirror.pyz report --demo --lang en` from your downloads directory. Replace `askmirror` in subsequent commands with `python3 askmirror.pyz` or `py -3 askmirror.pyz` on Windows. [All downloads and checksums](https://github.com/YangSuoze/askmirror/releases/latest)
 
 ### Choose a classifier
 

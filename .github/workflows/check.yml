@@ -16,7 +16,7 @@ jobs:
         os: [ubuntu-latest, macos-latest, windows-latest]
         python: ['3.12']
         include:
-          - os: ubuntu-latest
+          - os: ubuntu-24.04
             python: '3.9'
     runs-on: ${{ matrix.os }}
     env:
@@ -33,6 +33,9 @@ jobs:
       - run: python dist/askmirror.pyz report --demo --no-open --output dist/demo.html
       - run: python -m pip install .
       - run: askmirror install --dry-run
+      - name: Test the installed CLI outside the checkout
+        working-directory: ${{ runner.temp }}
+        run: askmirror report --demo --no-open --output askmirror-demo.html
 
   release:
     if: startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push'
@@ -47,13 +50,24 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
-      - name: Build portable app
+      - name: Build and verify public downloads
+        env:
+          TAG: ${{ github.ref_name }}
         run: |
+          test "v$(python -m askmirror --version)" = "$TAG"
           python build.py
+          python -m pip wheel --no-deps --wheel-dir dist .
           cd dist
-          sha256sum askmirror.pyz > SHA256SUMS
+          wheel="askmirror-${TAG#v}-py3-none-any.whl"
+          python -m pip install --no-index "$wheel"
+          askmirror report --demo --no-open --output demo.html
+          python askmirror.pyz install --dry-run
+          sha256sum askmirror.pyz "$wheel" demo.html > SHA256SUMS
+          sha256sum -c SHA256SUMS
       - name: Publish tagged version
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
-        run: gh release create "$TAG" dist/askmirror.pyz dist/SHA256SUMS --verify-tag --generate-notes --title "AskMirror $TAG"
+        run: |
+          gh release create "$TAG" dist/askmirror.pyz dist/*.whl dist/demo.html dist/SHA256SUMS \
+            --verify-tag --notes-file docs/download.md --title "AskMirror $TAG"

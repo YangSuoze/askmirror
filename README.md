@@ -15,14 +15,16 @@
 
 ## 快速开始
 
-用 [uv](https://docs.astral.sh/uv/) 和 Git 安装。先打开一份示例报告，无需密钥，也不会读取你的聊天记录。
+**[下载示例报告](https://github.com/YangSuoze/askmirror/releases/latest/download/demo.html)**，用浏览器打开即可体验，无需安装或提供密钥。示例只用模拟数据。
+
+用 [uv](https://docs.astral.sh/uv/) 安装命令行工具。macOS、Linux 和 Windows 共用以下命令，无需安装 Git。
 
 ```sh
-uv tool install git+https://github.com/YangSuoze/askmirror.git
+uv tool install https://github.com/YangSuoze/askmirror/releases/download/v0.4.0/askmirror-0.4.0-py3-none-any.whl
 askmirror report --demo
 ```
 
-只装了 Python 3.9+？从 [Releases](https://github.com/YangSuoze/askmirror/releases/latest) 下载 `askmirror.pyz`，把命令里的 `askmirror` 换成 `python3 askmirror.pyz` 即可。
+**已有 Python 3.9+？** 直接[下载 askmirror.pyz](https://github.com/YangSuoze/askmirror/releases/latest/download/askmirror.pyz)，在下载目录运行 `python3 askmirror.pyz report --demo`。Windows 使用 `py -3 askmirror.pyz report --demo`。后续命令同样替换开头的 `askmirror` 即可。[全部下载与校验文件](https://github.com/YangSuoze/askmirror/releases/latest)
 
 ### 选择一个分类模型
 

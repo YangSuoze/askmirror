@@ -6,16 +6,18 @@
 
 ## 安装命令行工具
 
-已有 [uv](https://docs.astral.sh/uv/) 和 Git 时，从 GitHub 安装。可以先看模拟报告，无需模型或密钥。
+用 [uv](https://docs.astral.sh/uv/) 安装 GitHub 上的发行包。可以先看模拟报告，无需模型或密钥。
 
 ```sh
-uv tool install git+https://github.com/YangSuoze/askmirror.git
+uv tool install https://github.com/YangSuoze/askmirror/releases/download/v0.4.0/askmirror-0.4.0-py3-none-any.whl
 askmirror report --demo
 ```
 
+已安装 Git 时，也可以直接从源码安装，执行 `uv tool install git+https://github.com/YangSuoze/askmirror.git`。
+
 若终端找不到 `askmirror`，执行 `uv tool update-shell` 后重开终端。
 
-**单文件安装**　从 [Releases](https://github.com/YangSuoze/askmirror/releases/latest) 下载 `askmirror.pyz`，把下文的 `askmirror` 换成 `python3 askmirror.pyz`，Windows 可用 `py -3 askmirror.pyz`。需要带 SQLite 的 Python 3.9+，无需 uv、Git 或第三方 Python 包。安装后运行副本在 `~/.askmirror/askmirror.pyz`，请保留所用的 Python 环境。
+**单文件安装**　从 [发行页直接下载 askmirror.pyz](https://github.com/YangSuoze/askmirror/releases/latest/download/askmirror.pyz)，把下文的 `askmirror` 换成 `python3 askmirror.pyz`，Windows 可用 `py -3 askmirror.pyz`。需要带 SQLite 的 Python 3.9+，无需 uv、Git 或第三方 Python 包。安装后运行副本在 `~/.askmirror/askmirror.pyz`，请保留所用的 Python 环境。
 
 ## 选择分类模型
 
@@ -141,7 +143,7 @@ askmirror classify "我们定的是 8080。" --previous "按你要求，我已�
 
 ## 更新与卸载
 
-从 Git 更新时在终端运行以下命令。单文件用户只需下载新版本，再执行 `python3 askmirror.pyz install`。如只配置了一个客户端，更新时仍用相同目标。
+更新发行包时，将新版首页安装命令中的 `uv tool install` 改为 `uv tool install --reinstall`，然后重新运行 `askmirror install`。从 Git 更新时在终端运行以下命令。单文件用户只需下载新版本，再执行 `python3 askmirror.pyz install`。如只配置了一个客户端，更新时仍用相同目标。
 
 ```sh
 uv tool install --reinstall git+https://github.com/YangSuoze/askmirror.git
