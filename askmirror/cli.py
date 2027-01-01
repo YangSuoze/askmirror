@@ -9,17 +9,15 @@ from pathlib import Path
 from . import __version__, records
 from .classifier import (
     ALL_LABELS,
-    DEFAULT_MODEL,
     LABELS,
     REASONS,
     ZH,
     Decision,
-    ModelError,
-    Settings,
     check_model,
     classify,
 )
 from .context import previous_turn
+from .providers import PROVIDERS, ModelError, Settings
 
 
 def capture(source: str, stream, folder: Path):
@@ -33,7 +31,7 @@ def capture(source: str, stream, folder: Path):
         event_id = records.record(folder, source)
         context = {}
         try:
-            settings = Settings.load(folder)
+            settings = Settings.load(folder, source)
             if settings.context:
                 context = previous_turn(source, event)
             result = classify(text, settings, context)
@@ -125,6 +123,33 @@ def stats(args):
         print("其他与待复核不计入占比。用 askmirror report 查看每日变化。")
 
 
+def add_model_options(cmd):
+    import argparse
+
+    cmd.add_argument(
+        "--provider",
+        choices=PROVIDERS,
+        help="API providers send prompt text, 2–3 paid calls per message",
+    )
+    cmd.add_argument("--model", help="model ID or local Ollama tag")
+    cmd.add_argument("--port", type=int, help="Ollama port on 127.0.0.1")
+    cmd.add_argument("--base-url", help="openai-compatible API root, e.g. https://example.com/v1")
+    cmd.add_argument(
+        "--key-env", metavar="NAME", help="environment variable name holding the API key"
+    )
+    cmd.add_argument(
+        "--response-format",
+        choices=("json_object", "json_schema"),
+        help="openai-compatible output format",
+    )
+    cmd.add_argument(
+        "--context",
+        action=argparse.BooleanOptionalAction,
+        default=None,
+        help="include the previous turn (default on for Ollama, off for API)",
+    )
+
+
 def parser():
     import argparse
 
@@ -134,7 +159,9 @@ def parser():
             raise argparse.ArgumentTypeError("expected 1–100000")
         return n
 
-    cli = argparse.ArgumentParser(prog="askmirror", description="问镜 · Local prompt reflection")
+    cli = argparse.ArgumentParser(
+        prog="askmirror", description="问镜 · Prompt reflection for Codex and Claude Code"
+    )
     cli.add_argument("--version", action="version", version=__version__)
     sub = cli.add_subparsers(dest="command")
     for cmd, help_text in [
@@ -147,14 +174,13 @@ def parser():
         if cmd != "status":
             cfg.add_argument("--dry-run", action="store_true")
         if cmd == "install":
-            cfg.add_argument("--model", help="local Ollama model tag")
-            cfg.add_argument("--port", type=int, help="Ollama port on 127.0.0.1")
             cfg.add_argument(
-                "--context",
+                "--wait",
                 action=argparse.BooleanOptionalAction,
                 default=None,
-                help="include previous turn from local transcript",
+                help="wait for classification before continuing (short-lived sessions)",
             )
+            add_model_options(cfg)
     summary = sub.add_parser("stats", help="统计 / show counts")
     period = summary.add_mutually_exclusive_group()
     period.add_argument("--days", type=positive, default=7)
@@ -175,27 +201,67 @@ def parser():
     preview = sub.add_parser("classify", help="试分类 / preview without recording")
     preview.add_argument("text", nargs="?", help="omit to read from stdin")
     preview.add_argument("--previous", help="previous assistant message for this preview")
-    preview.add_argument("--model", help="local Ollama model tag")
-    preview.add_argument("--port", type=int, help="Ollama port on 127.0.0.1")
+    preview.add_argument(
+        "--source", choices=tuple(records.SOURCES), help="use this client’s saved profile"
+    )
+    add_model_options(preview)
     return cli
 
 
-def options(args):
+def options(args, source=None):
     from dataclasses import replace
 
-    settings = Settings.load(records.home())
-    return replace(
-        settings,
-        **{
-            k: v
-            for k, v in vars(args).items()
-            if k in ("model", "port", "context") and v is not None
-        },
+    overrides = {
+        k: v
+        for k, v in vars(args).items()
+        if k in ("provider", "model", "port", "context", "base_url", "key_env", "response_format")
+        and v is not None
+    }
+    if args.provider == "openai-compatible" and not (args.model and args.base_url):
+        raise ValueError("openai-compatible requires --base-url and --model.")
+    if args.base_url and args.provider != "openai-compatible":
+        raise ValueError(
+            "For a custom --base-url, specify --provider openai-compatible and --model."
+        )
+    if args.provider:
+        # Reset credentials and context defaults when choosing a provider explicitly.
+        return Settings(**overrides)
+    return replace(Settings.load(records.home(), source), **overrides)
+
+
+def describe(source, settings):
+    endpoint = settings.base_url or f"127.0.0.1:{settings.port}"
+    print(
+        f"{records.SOURCES[source]}  {settings.provider}  {endpoint}  {settings.model}  context={settings.context}"
     )
+    if settings.key_env:
+        print(
+            f"API key env  {settings.key_env}  ·  每条消息发出 2–3 次请求，可能计费 / 2–3 potentially billable requests"
+        )
+        if settings.context:
+            print("发送当前消息及上一轮对话 / sends prompt and previous turn")
+        else:
+            print("仅发送当前消息 / sends current prompt only")
 
 
-def describe(settings):
-    print(f"Ollama  127.0.0.1:{settings.port}  {settings.model}  context={settings.context}")
+def status(configured):
+    print(f"数据目录 / data  {records.home()}")
+    last = records.recent(records.home(), 1) if (records.home() / "events.sqlite3").exists() else []
+    print("最近一条 / latest ", last[0][1] if last else "—")
+    failed = False
+    for source in configured:
+        try:
+            profile = Settings.load(records.home(), source)
+            describe(source, profile)
+            check_model(profile)
+            if profile.key_env:
+                print("当前环境已设置密钥，未联网验证 / key present here, not verified online")
+            else:
+                print("本机模型可用 / local model present")
+        except ModelError as exc:
+            print(f"{records.SOURCES[source]}  {exc}", file=sys.stderr)
+            failed = True
+    return int(failed)
 
 
 def main():
@@ -215,24 +281,24 @@ def main():
         if args.command in ("install", "uninstall", "status"):
             from .integration import configure
 
+            profiles = {}
             if args.command == "install":
-                settings = options(args)
-                describe(settings)
-                if not args.dry_run:
-                    check_model(settings)
-            configure(args.command, args.target, getattr(args, "dry_run", False), settings)
+                targets = records.SOURCES if args.target == "both" else [args.target]
+                for source in targets:
+                    settings = options(args, source)
+                    describe(source, settings)
+                    if not args.dry_run:
+                        check_model(settings)
+                    profiles[source] = settings
+            configured = configure(
+                args.command,
+                args.target,
+                getattr(args, "dry_run", False),
+                profiles,
+                wait=getattr(args, "wait", None),
+            )
             if args.command == "status":
-                print(f"数据目录 / data  {records.home()}")
-                last = (
-                    records.recent(records.home(), 1)
-                    if (records.home() / "events.sqlite3").exists()
-                    else []
-                )
-                print("最近一条 / latest ", last[0][1] if last else "—")
-                settings = options(args)
-                describe(settings)
-                check_model(settings)
-                print("本机模型可用 / local model present")
+                return status(configured)
         elif args.command == "stats":
             stats(args)
         elif args.command == "recent":
@@ -247,7 +313,9 @@ def main():
             records.relabel(records.home(), args.id, args.label)
             print(f"#{args.id}  {ZH[args.label]} ({args.label})")
         elif args.command == "classify":
-            settings = options(args)
+            settings = options(args, args.source)
+            if args.previous and not settings.context:
+                raise ValueError("To include --previous, explicitly enable --context.")
             previous = {"assistant": args.previous} if args.previous else None
             result = classify(
                 args.text if args.text is not None else sys.stdin.read(), settings, previous
@@ -257,10 +325,12 @@ def main():
             report(args)
     except ModelError as exc:
         print(f"AskMirror: {exc}", file=sys.stderr)
-        if exc.code in ("unavailable", "missing"):
+        if exc.code == "no_key" and settings:
+            print(f"Set {settings.key_env} in the client environment.", file=sys.stderr)
+        if settings and settings.provider == "ollama" and exc.code in ("unavailable", "missing"):
             print(
                 "请启动本机 Ollama / Start Ollama (https://ollama.com/download)\n"
-                f"  ollama pull {settings.model if settings else DEFAULT_MODEL}",
+                f"  ollama pull {settings.model}",
                 file=sys.stderr,
             )
         return 1

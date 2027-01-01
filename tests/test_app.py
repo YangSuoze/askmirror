@@ -220,6 +220,172 @@ class Journal(unittest.TestCase):
         records.complete(self.data, num, Decision("correction"), True)
         self.assertEqual(records.recent(self.data, 1)[0][3:5], ("task", "manual"))
 
+    def test_short_session_wait_is_per_client_and_persists(self):
+        self.server([])
+        self.config()
+        with redirect_stdout(io.StringIO()):
+            integration.configure("install", "codex", wait=True)
+        self.config()
+        state = self.config("status")
+        self.assertIn("configured  同步 / wait", state)
+        self.assertIn("configured  异步 / async", state)
+        hook = json.loads(self.codex.read_bytes())["hooks"]["UserPromptSubmit"][0]["hooks"][0]
+        self.assertNotIn("async", hook)
+        with redirect_stdout(io.StringIO()):
+            integration.configure("install", "codex", wait=False)
+        self.assertNotIn("同步 / wait", self.config("status"))
+
+    def test_upgrade_semantic_journal_and_record_api_failure(self):
+        self.data.mkdir()
+        conn = sqlite3.connect(self.data / "events.sqlite3")
+        conn.executescript("""
+            CREATE TABLE events(id INTEGER PRIMARY KEY, at TEXT, source TEXT, label TEXT,
+                method TEXT CHECK(method IN ('processing','semantic','manual')), contextual INTEGER);
+            INSERT INTO events VALUES (7,'2026-01-02','claude','question','semantic',1);
+            INSERT INTO events VALUES (8,'2026-01-03','codex','task','manual',0);
+            PRAGMA user_version = 2;
+        """)
+        conn.close()
+        num = records.record(self.data, "codex")
+        records.complete(self.data, num, Decision("review", "limited"), False)
+        rows = records.recent(self.data, 3)
+        self.assertEqual(num, 9)
+        self.assertEqual(rows[0][3:], ("review", "limited", 0))
+        self.assertEqual(rows[1], (8, "2026-01-03", "codex", "task", "manual", 0))
+        self.assertEqual(rows[2], (7, "2026-01-02", "claude", "question", "semantic", 1))
+
+    def test_api_install_hook_and_switch_back(self):
+        from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+        from threading import Thread
+
+        calls = []
+        secret = "test-credential-wire-only"
+        os.environ["ASKMIRROR_TEST_KEY"] = secret
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_POST(self):
+                body = self.rfile.read(int(self.headers["Content-Length"]))
+                calls.append((self.path, self.headers.get("Authorization"), json.loads(body)))
+                if len(calls) > 4:
+                    self.send_error(429)
+                    return
+                label = (
+                    {"act": "sample-paraphrase", "intent": "question"}
+                    if len(calls) % 2
+                    else {"intent": "teach"}
+                )
+                self.send_response(200)
+                self.end_headers()
+                result = {
+                    "choices": [
+                        {"message": {"content": json.dumps(label)}, "finish_reason": "stop"}
+                    ]
+                }
+                self.wfile.write(json.dumps(result).encode())
+
+            def log_message(self, *args):
+                pass
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        thread = Thread(target=server.serve_forever, args=(0.03,), daemon=True)
+        thread.start()
+        self.addCleanup(thread.join)
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        archive = self.root / "app.pyz"
+        archive.write_bytes(integration.build_archive())
+
+        def cli(*args, expected=0):
+            process = subprocess.run(
+                [sys.executable, str(archive), *args],
+                cwd=self.root,
+                capture_output=True,
+                timeout=10,
+                check=False,
+            )
+            output = process.stdout + process.stderr
+            self.assertNotIn(secret.encode(), output)
+            self.assertEqual(process.returncode, expected, output)
+            return output
+
+        options = (
+            "--provider",
+            "openai-compatible",
+            "--base-url",
+            f"http://127.0.0.1:{server.server_port}/v1",
+            "--model",
+            "mock-model",
+            "--key-env",
+            "ASKMIRROR_TEST_KEY",
+        )
+        cli("install", "codex", *options, "--dry-run")
+        self.assertFalse(self.data.exists())
+        local = self.server(["task", "execute"])
+        legacy = self.data / "model.json"
+        integration.atomic_write(
+            legacy, json.dumps({"port": local.port, "context": True, "model": local.model}).encode()
+        )
+        cli("install", "claude")
+        claude_before = self.claude.read_bytes()
+        cli("install", "codex", *options)
+        self.assertIn(b"openai-compatible", cli("status"))
+        self.assertEqual(self.claude.read_bytes(), claude_before)
+        self.assertEqual(Settings.load(self.data, "claude"), local)
+        self.assertFalse(Settings.load(self.data, "codex").context)
+        self.assertEqual(calls, [])
+
+        payload = json.dumps(
+            {
+                "hook_event_name": "UserPromptSubmit",
+                "prompt": "sample-private-prompt",
+                "session_id": "sample-session-id",
+                "cwd": "sample-working-path",
+            }
+        )
+        self.invoke(self.claude, payload)
+        self.assertEqual(calls, [])
+        self.invoke(self.codex, payload)
+        self.assertEqual(len(calls), 2)
+        for path, auth, body in calls:
+            self.assertEqual(path, "/v1/chat/completions")
+            self.assertEqual(auth, f"Bearer {secret}")
+            self.assertEqual(body["response_format"], {"type": "json_object"})
+            self.assertIn("sample-private-prompt", body["messages"][1]["content"])
+            self.assertNotIn("sample-session-id", json.dumps(body))
+            self.assertNotIn("sample-working-path", json.dumps(body))
+        self.assertEqual(records.recent(self.data, 1)[0][3:], ("question", "semantic", 0))
+        cli("classify", "--source", "codex", "--previous", "hidden", "preview", expected=1)
+        self.assertEqual(len(calls), 2)
+        self.assertIn(
+            b"question",
+            cli("classify", "--source", "codex", "--context", "--previous", "hidden", "preview"),
+        )
+        self.assertIn("hidden", calls[2][2]["messages"][1]["content"])
+        self.assertEqual(len(calls), 4)
+        self.assertEqual(records.summarize(records.daily(self.data))["total"], 2)
+
+        cli("install", "codex")
+        self.invoke(self.codex, payload)
+        self.assertEqual(records.recent(self.data, 1)[0][3:], ("review", "limited", 0))
+        del os.environ["ASKMIRROR_TEST_KEY"]
+        self.invoke(self.codex, payload)
+        self.assertEqual(records.recent(self.data, 1)[0][3:], ("review", "no_key", 0))
+        self.assertIn(b"ASKMIRROR_TEST_KEY", cli("status", "codex", expected=1))
+        self.assertEqual(len(calls), 5)
+        cli("report", "--no-open")
+        for path in [self.codex, self.claude, *self.data.iterdir()]:
+            for value in (
+                secret,
+                "sample-private-prompt",
+                "sample-paraphrase",
+                "sample-session-id",
+                "sample-working-path",
+            ):
+                self.assertNotIn(value.encode(), path.read_bytes())
+        cli("install", "codex", "--provider", "ollama", "--port", str(local.port))
+        self.assertEqual(Settings.load(self.data, "codex"), local)
+        cli("uninstall")
+
     def test_portable_archive_and_demo(self):
         app = self.root / "portable.pyz"
         app.write_bytes(integration.build_archive())

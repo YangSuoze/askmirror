@@ -21,6 +21,7 @@ FILES = (
     "cli.py",
     "context.py",
     "integration.py",
+    "providers.py",
     "records.py",
     "report.html",
 )
@@ -62,7 +63,7 @@ def config_path(source: str) -> Path:
     )
 
 
-def handler(source):
+def handler(source, *, wait=False):
     runtime = home() / RUNTIME
     exe = Path(sys.executable).absolute()
     if os.name == "nt":
@@ -73,7 +74,9 @@ def handler(source):
         command = f'"{exe.as_posix()}" -I "{runtime.as_posix()}" _askmirror_submit {source}'
     else:
         command = shlex.join([str(exe), "-I", str(runtime), "_askmirror_submit", source])
-    result = {"type": "command", "command": command, "async": True, "timeout": 145}
+    result = {"type": "command", "command": command, "timeout": 145}
+    if not wait:
+        result["async"] = True
     if os.name == "nt" and source == "codex":
         # A simple absolute executable name is valid in both cmd and PowerShell.
         if all(c.isalnum() or c in "_.:/-" for c in exe.as_posix()):
@@ -126,7 +129,7 @@ def _ours(h, source):
     )
 
 
-def _change(doc, groups, source, install):
+def _change(doc, groups, source, replacement):
     before = json.dumps(doc)
     found = False
     updated = []
@@ -136,16 +139,16 @@ def _change(doc, groups, source, install):
         for h in group["hooks"]:
             if _ours(h, source):
                 removed = True
-                if install and not found:
-                    remaining.append(handler(source))
+                if replacement is not None and not found:
+                    remaining.append(replacement)
                 found = True
             else:
                 remaining.append(h)
         if remaining or not removed:
             updated.append({**group, "hooks": remaining})
-    if install and not found:
-        updated.append({"hooks": [handler(source)]})
-    if not install and not found:
+    if replacement is not None and not found:
+        updated.append({"hooks": [replacement]})
+    if replacement is None and not found:
         return None
     if updated:
         doc.setdefault("hooks", {})[EVENT] = updated
@@ -158,37 +161,49 @@ def _change(doc, groups, source, install):
     return None
 
 
-def configure(action: str, target: str, dry_run=False, settings=None):
+def configure(action: str, target: str, dry_run=False, settings=None, *, wait=None):
     install = action == "install"
     sources = list(SOURCES) if target == "both" else [target]
     changes = []
+    configured = []
     for source in sources:
         path = config_path(source)
         before, doc, groups = _read(path)
+        matches = [h for g in groups for h in g["hooks"] if _ours(h, source)]
+        # Preserve a client's chosen timing across upgrades or provider changes.
+        current_wait = bool(matches) and not matches[0].get("async", False)
+        should_wait = current_wait if wait is None else wait
+        mode = "同步 / wait" if should_wait else "异步 / async"
         if action == "status":
-            matches = [h for g in groups for h in g["hooks"] if _ours(h, source)]
             state = "未配置 / absent"
             if matches:
-                state = "已配置 / configured"
-                if not (home() / RUNTIME).is_file() or matches != [handler(source)]:
+                configured.append(source)
+                state = f"已配置 / configured  {mode}"
+                if not (home() / RUNTIME).is_file() or matches != [
+                    handler(source, wait=current_wait)
+                ]:
                     state = "请重新安装或核对路径 / check paths"
             print(f"{SOURCES[source]}  {state}  {path}")
         else:
-            changes.append((path, before, _change(doc, groups, source, install)))
+            replacement = handler(source, wait=should_wait) if install else None
+            changes.append((path, before, _change(doc, groups, source, replacement)))
+            if install:
+                print(f"{SOURCES[source]}  {mode}")
+                if dry_run:
+                    print(replacement["command"])
         if doc.get("disableAllHooks") or doc.get("allowManagedHooksOnly"):
             print(f"{path}  用户钩子可能被禁用 / user hooks may be disabled")
     if action == "status":
-        return
-    if dry_run and install:
-        for source in sources:
-            print(handler(source)["command"])
+        return configured
     if not dry_run and install:
-        if settings is not None:
-            atomic_write(home() / "model.json", settings.dump())
         runtime = home() / RUNTIME
         content = build_archive()
         if runtime.is_symlink() or not runtime.is_file() or runtime.read_bytes() != content:
             atomic_write(runtime, content)
+        if settings is not None:
+            for source in sources:
+                profile = settings[source] if isinstance(settings, dict) else settings
+                atomic_write(home() / f"model-{source}.json", profile.dump())
     for path, before, after in changes:
         if after is None:
             print(f"无需改动 / unchanged  {path}")

@@ -1,25 +1,21 @@
-"""Local, structured inference. No text-matching classifier or remote fallback."""
+"""Structured semantic inference, shared across local and opt-in API providers."""
 
 import json
 import socket
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from http.client import HTTPConnection, HTTPException
-from pathlib import Path
+
+from .providers import ERRORS, ModelError, Settings, api_content
 
 LABELS = ("question", "correction", "task", "other")
 ALL_LABELS = (*LABELS, "review")
 ZH = dict(zip(ALL_LABELS, ("提问", "纠正", "需求/命令", "其他", "待复核")))
-DEFAULT_MODEL = "qwen3:4b-instruct"
 REASONS = {
     "processing": "尚未完成 / unfinished",
     "ambiguous": "缺少判断依据 / ambiguous",
     "disagree": "复判仍有分歧 / disagreement",
     "too_long": "超出上下文预算 / too long",
-    "unavailable": "本机 Ollama 不可用 / local Ollama unavailable",
-    "missing": "找不到本地模型 / model missing",
-    "invalid": "模型返回异常 / invalid response",
-    "unsafe": "仅支持本地模型 / local models only",
-    "config": "模型设置有误 / invalid configuration",
+    **ERRORS,
     "legacy": "旧版分类 / legacy",
     "manual": "手动 / manual",
     "semantic": "模型 / model",
@@ -69,49 +65,6 @@ When a human changes their mind, distinguish that from pointing out a failure.
 """
 
 
-class ModelError(ValueError):
-    def __init__(self, code):
-        self.code = code
-        super().__init__(REASONS[code])
-
-
-@dataclass(frozen=True)
-class Settings:
-    model: str = DEFAULT_MODEL
-    port: int = 11434
-    context: bool = True
-
-    def __post_init__(self):
-        if (
-            not isinstance(self.model, str)
-            or not self.model
-            or len(self.model) > 160
-            or any(not (c.isalnum() or c in "-_./:") for c in self.model)
-            or "cloud" in self.model.lower()
-            or ".." in self.model
-        ):
-            raise ModelError("unsafe")
-        if (
-            type(self.port) is not int
-            or not 1 <= self.port <= 65535
-            or type(self.context) is not bool
-        ):
-            raise ModelError("config")
-
-    @classmethod
-    def load(cls, folder: Path):
-        config = folder / "model.json"
-        if not config.exists():
-            return cls()
-        try:
-            return cls(**json.loads(config.read_text(encoding="utf-8")))
-        except (TypeError, ValueError, OSError) as exc:
-            raise ModelError("config") from exc
-
-    def dump(self):
-        return (json.dumps(asdict(self), indent=2) + "\n").encode()
-
-
 @dataclass(frozen=True)
 class Decision:
     label: str
@@ -148,21 +101,17 @@ def _post(settings, route, data, timeout):
         client.close()
 
 
-def check_model(settings):
+def check_model(settings: Settings):
+    if settings.provider != "ollama":
+        # Installing a hook or inspecting it must never send data or incur charges.
+        settings.api_key()
+        return
     info = _post(settings, "show", {"model": settings.model}, 5)
     if info.get("remote_model") or info.get("remote_host") or not info.get("model_info"):
         raise ModelError("unsafe")
 
 
-def _predict(settings, instruction, choices, payload, *, paraphrase=False):
-    properties = {"act": {"type": "string"}} if paraphrase else {}
-    properties["intent"] = {"type": "string", "enum": list(choices)}
-    schema = {
-        "type": "object",
-        "properties": properties,
-        "required": list(properties),
-        "additionalProperties": False,
-    }
+def _ollama_content(settings, instruction, payload, schema, paraphrase):
     messages = [{"role": "system", "content": instruction}, {"role": "user", "content": payload}]
     body = _post(
         settings,
@@ -185,7 +134,28 @@ def _predict(settings, instruction, choices, payload, *, paraphrase=False):
     try:
         if body.get("done") is not True or body.get("done_reason") not in (None, "stop"):
             raise ModelError("invalid")
-        result = json.loads(body["message"]["content"])
+        return body["message"]["content"]
+    except (TypeError, KeyError) as exc:
+        raise ModelError("invalid") from exc
+
+
+def _predict(settings, instruction, choices, payload, *, paraphrase=False):
+    properties = {"act": {"type": "string"}} if paraphrase else {}
+    properties["intent"] = {"type": "string", "enum": list(choices)}
+    schema = {
+        "type": "object",
+        "properties": properties,
+        "required": list(properties),
+        "additionalProperties": False,
+    }
+    if settings.provider == "ollama":
+        raw = _ollama_content(settings, instruction, payload, schema, paraphrase)
+    else:
+        raw = api_content(settings, instruction, payload, schema)
+    try:
+        if not isinstance(raw, str):
+            raise ModelError("invalid")
+        result = json.loads(raw)
         if (
             not isinstance(result, dict)
             or set(result) != set(properties)
@@ -199,7 +169,7 @@ def _predict(settings, instruction, choices, payload, *, paraphrase=False):
         raise ModelError("invalid") from exc
 
 
-def classify(prompt, settings, previous=None):
+def classify(prompt, settings: Settings, previous=None):
     """No partial-prompt guesses. 'other' always needs positive model agreement."""
     if not prompt.strip():
         return Decision("review", "ambiguous")

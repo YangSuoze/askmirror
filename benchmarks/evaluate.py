@@ -7,7 +7,9 @@ from pathlib import Path
 from statistics import median
 from time import monotonic
 
-from askmirror.classifier import LABELS, Settings, classify
+from askmirror.classifier import LABELS, classify
+from askmirror.cli import add_model_options, options
+from askmirror.providers import ModelError
 
 
 def evaluate(cases, predict):
@@ -34,16 +36,23 @@ def evaluate(cases, predict):
 
 
 def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--port", type=int, default=11434)
-    parser.add_argument("--model", default=Settings().model)
-    parser.add_argument("--no-context", action="store_true")
+    parser = argparse.ArgumentParser(
+        description="Synthetic evaluation. API mode may incur 2–3 requests per example."
+    )
+    add_model_options(parser)
+    parser.set_defaults(provider="ollama")
     parser.add_argument("--set", choices=["dialogues", "holdout"], default="dialogues")
     args = parser.parse_args()
-    config = Settings(args.model, args.port, not args.no_context)
+    try:
+        config = options(args)
+    except ValueError as exc:
+        parser.error(str(exc))
     print(config)
     cases = json.loads(Path(__file__).with_name(args.set + ".json").read_text(encoding="utf-8"))
-    evaluate(cases, lambda text, previous: classify(text, config, previous).label)
+    try:
+        evaluate(cases, lambda text, previous: classify(text, config, previous).label)
+    except ModelError as exc:
+        parser.error(str(exc))
 
 
 if __name__ == "__main__":

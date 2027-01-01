@@ -681,8 +681,8 @@
         $("hint").textContent = t("选择日期查看明细", "Select a day for details");
         $("method").textContent = t("这些数字怎么算？", "How are these numbers calculated?");
         $("explain").textContent = t(
-          "每条消息只计一次。提问和纠正归入老师，需求和命令归入执行者。其他与待复核都不计入两个占比。每个气泡约占 1%，小类可能因取整而不显示。本机模型分别判断意图与期待结果，有分歧时再做一次判断。至少两次给出相同的明确标签才会自动归类，其余留待复核。占比不能衡量学习成效。可用 askmirror recent 和 askmirror label 修正误判。",
-          "Each submission counts once. Questions and corrections count toward teacher, tasks toward executor. Both shares exclude Other and Review. Two matching labels are required, with a third pass if the first two disagree. Each bubble represents about 1%, so small groups may round to zero. Labels estimate intent, not learning outcomes. Use askmirror recent and askmirror label to fix mistakes.",
+          "每条消息只计一次。提问和纠正归入老师，需求和命令归入执行者。其他与待复核都不计入两个占比。每个气泡约占 1%，小类可能因取整而不显示。分类模型分别判断意图与期待结果，有分歧时再做一次判断。至少两次给出相同的明确标签才会自动归类，其余留待复核。占比不能衡量学习成效。可用 askmirror recent 和 askmirror label 修正误判。",
+          "Each submission counts once. Questions and corrections count toward teacher, tasks toward executor. Both shares exclude Other and Review. Two matching labels are required, with a third pass if the first two disagree. Each bubble represents about 1%, so small groups may round to zero. Labels estimate intent. They cannot measure learning outcomes. Use askmirror recent and askmirror label to fix mistakes.",
         );
         $("privacy").textContent = t(
           "本地快照，仅含按日汇总的次数",

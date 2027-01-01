@@ -39,3 +39,13 @@ python3 -m benchmarks.evaluate --set holdout --no-context
 ```
 
 可加 `--model` 和 `--port` 在同样的样例上对比其他本地指令模型。模型测试需要真实的本地推理服务。日常 CI 使用本机模拟接口验证协议、隐私、上下文读取和存储行为，不能替代以上语义评测。
+
+## API 复测
+
+上表只报告本机 Ollama 的表现。API 模型需要单独评测。脚本默认使用本地模型，不加载个人客户端配置。显式指定 `--provider` 后，才会把合成样例发送给相应服务商。示例使用 `OPENAI_API_KEY`，也可以指定 `--key-env`。
+
+```sh
+python3 -m benchmarks.evaluate --set holdout --provider openai --context
+```
+
+留出集跑完通常需要 48 至 72 次请求，开发集需要 80 至 120 次，可能计费。API 默认关闭上文。与上表比较时加 `--context`，测试默认体验时去掉这个选项。服务商、模型名和输出格式选项和[安装说明](../README.md)一致。测试失败不会改用其他模型或自动重试。

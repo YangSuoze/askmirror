@@ -18,19 +18,21 @@ def home() -> Path:
 
 
 def _initialize(conn):
-    if conn.execute("PRAGMA user_version").fetchone()[0] == 2:
+    if conn.execute("PRAGMA user_version").fetchone()[0] == 3:
         return
     conn.execute("BEGIN IMMEDIATE")
     version = conn.execute("PRAGMA user_version").fetchone()[0]
-    if version == 2:
+    if version == 3:
         return
-    if version != 0:
+    if version not in (0, 2):
         raise ValueError("Unsupported AskMirror database version.")
     old = conn.execute("PRAGMA table_info(events)").fetchall()
     if old:
-        if [r[1] for r in old] != ["id", "at", "source", "label", "edited"]:
+        expected = ["id", "at", "source", "label"]
+        expected.extend(["method", "contextual"] if version == 2 else ["edited"])
+        if [r[1] for r in old] != expected:
             raise ValueError("Unknown AskMirror table. Aborting upgrade.")
-        conn.execute("ALTER TABLE events RENAME TO events_v1")
+        conn.execute("ALTER TABLE events RENAME TO events_old")
     conn.execute(f"""
         CREATE TABLE events (
             id INTEGER PRIMARY KEY,
@@ -40,12 +42,17 @@ def _initialize(conn):
             method TEXT NOT NULL CHECK(method IN {tuple(REASONS)}),
             contextual INTEGER NOT NULL DEFAULT 0 CHECK(contextual IN (0,1))
         )""")
-    if old:
+    if old and version == 2:
+        # v2 restricts method with a CHECK list. Preserve all IDs and existing decisions.
+        conn.execute("""INSERT INTO events(id,at,source,label,method,contextual)
+                        SELECT id,at,source,label,method,contextual FROM events_old""")
+    elif old:
         conn.execute("""INSERT INTO events(id,at,source,label,method)
                        SELECT id,at,source,label,CASE edited WHEN 1 THEN 'manual' ELSE 'legacy' END
-                       FROM events_v1""")
-        conn.execute("DROP TABLE events_v1")
-    conn.execute("PRAGMA user_version=2")
+                       FROM events_old""")
+    if old:
+        conn.execute("DROP TABLE events_old")
+    conn.execute("PRAGMA user_version=3")
 
 
 @contextmanager
