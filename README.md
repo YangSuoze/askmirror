@@ -26,7 +26,7 @@
 用 [uv](https://docs.astral.sh/uv/) 安装命令行工具。macOS、Linux 和 Windows 共用以下命令，无需安装 Git。
 
 ```sh
-uv tool install https://github.com/YangSuoze/askmirror/releases/download/v0.6.0/askmirror-0.6.0-py3-none-any.whl
+uv tool install https://github.com/YangSuoze/askmirror/archive/refs/tags/v0.6.0.zip
 ```
 
 已用 uv 安装旧版？把上面的 `uv tool install` 换成 `uv tool install --reinstall`，再运行第 2 步。

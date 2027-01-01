@@ -9,7 +9,7 @@
 Install the CLI from the release wheel with [uv](https://docs.astral.sh/uv/).
 
 ```sh
-uv tool install https://github.com/YangSuoze/askmirror/releases/download/v0.6.0/askmirror-0.6.0-py3-none-any.whl
+uv tool install https://github.com/YangSuoze/askmirror/archive/refs/tags/v0.6.0.zip
 ```
 
 With Git installed, you can also install from source using `uv tool install git+https://github.com/YangSuoze/askmirror.git`.
