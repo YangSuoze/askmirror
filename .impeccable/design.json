@@ -1,0 +1,343 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2027-01-01T10:48:41Z",
+  "title": "AskMirror",
+  "extensions": {
+    "colorMeta": {
+      "leaf": {
+        "role": "primary",
+        "displayName": "Evergreen",
+        "tonalRamp": [
+          "oklch(15% 0.0723 170.8)",
+          "oklch(26% 0.0723 170.8)",
+          "oklch(38% 0.0723 170.8)",
+          "oklch(49% 0.0723 170.8)",
+          "oklch(61% 0.0723 170.8)",
+          "oklch(72% 0.0723 170.8)",
+          "oklch(84% 0.0723 170.8)",
+          "oklch(95% 0.0723 170.8)"
+        ]
+      },
+      "rust": {
+        "role": "secondary",
+        "displayName": "Terracotta",
+        "tonalRamp": [
+          "oklch(15% 0.1401 38.0)",
+          "oklch(26% 0.1401 38.0)",
+          "oklch(38% 0.1401 38.0)",
+          "oklch(49% 0.1401 38.0)",
+          "oklch(61% 0.1401 38.0)",
+          "oklch(72% 0.1401 38.0)",
+          "oklch(84% 0.1401 38.0)",
+          "oklch(95% 0.1401 38.0)"
+        ]
+      },
+      "q": {
+        "role": "tertiary",
+        "displayName": "Questions",
+        "tonalRamp": [
+          "oklch(15% 0.0747 168.4)",
+          "oklch(26% 0.0747 168.4)",
+          "oklch(38% 0.0747 168.4)",
+          "oklch(49% 0.0747 168.4)",
+          "oklch(61% 0.0747 168.4)",
+          "oklch(72% 0.0747 168.4)",
+          "oklch(84% 0.0747 168.4)",
+          "oklch(95% 0.0747 168.4)"
+        ]
+      },
+      "c": {
+        "role": "tertiary",
+        "displayName": "Corrections",
+        "tonalRamp": [
+          "oklch(15% 0.0611 158.4)",
+          "oklch(26% 0.0611 158.4)",
+          "oklch(38% 0.0611 158.4)",
+          "oklch(49% 0.0611 158.4)",
+          "oklch(61% 0.0611 158.4)",
+          "oklch(72% 0.0611 158.4)",
+          "oklch(84% 0.0611 158.4)",
+          "oklch(95% 0.0611 158.4)"
+        ]
+      },
+      "t": {
+        "role": "tertiary",
+        "displayName": "Tasks",
+        "tonalRamp": [
+          "oklch(15% 0.1436 42.5)",
+          "oklch(26% 0.1436 42.5)",
+          "oklch(38% 0.1436 42.5)",
+          "oklch(49% 0.1436 42.5)",
+          "oklch(61% 0.1436 42.5)",
+          "oklch(72% 0.1436 42.5)",
+          "oklch(84% 0.1436 42.5)",
+          "oklch(95% 0.1436 42.5)"
+        ]
+      },
+      "o": {
+        "role": "tertiary",
+        "displayName": "Other",
+        "tonalRamp": [
+          "oklch(15% 0.0140 102.1)",
+          "oklch(26% 0.0140 102.1)",
+          "oklch(38% 0.0140 102.1)",
+          "oklch(49% 0.0140 102.1)",
+          "oklch(61% 0.0140 102.1)",
+          "oklch(72% 0.0140 102.1)",
+          "oklch(84% 0.0140 102.1)",
+          "oklch(95% 0.0140 102.1)"
+        ]
+      },
+      "r": {
+        "role": "tertiary",
+        "displayName": "Review",
+        "tonalRamp": [
+          "oklch(15% 0.1262 81.1)",
+          "oklch(26% 0.1262 81.1)",
+          "oklch(38% 0.1262 81.1)",
+          "oklch(49% 0.1262 81.1)",
+          "oklch(61% 0.1262 81.1)",
+          "oklch(72% 0.1262 81.1)",
+          "oklch(84% 0.1262 81.1)",
+          "oklch(95% 0.1262 81.1)"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Cream paper",
+        "tonalRamp": [
+          "oklch(15% 0.0095 93.6)",
+          "oklch(26% 0.0095 93.6)",
+          "oklch(38% 0.0095 93.6)",
+          "oklch(49% 0.0095 93.6)",
+          "oklch(61% 0.0095 93.6)",
+          "oklch(72% 0.0095 93.6)",
+          "oklch(84% 0.0095 93.6)",
+          "oklch(95% 0.0095 93.6)"
+        ]
+      },
+      "wash": {
+        "role": "neutral",
+        "displayName": "Paper wash",
+        "tonalRamp": [
+          "oklch(15% 0.0150 94.2)",
+          "oklch(26% 0.0150 94.2)",
+          "oklch(38% 0.0150 94.2)",
+          "oklch(49% 0.0150 94.2)",
+          "oklch(61% 0.0150 94.2)",
+          "oklch(72% 0.0150 94.2)",
+          "oklch(84% 0.0150 94.2)",
+          "oklch(95% 0.0150 94.2)"
+        ]
+      },
+      "hover": {
+        "role": "neutral",
+        "displayName": "Hover",
+        "tonalRamp": [
+          "oklch(15% 0.0163 95.2)",
+          "oklch(26% 0.0163 95.2)",
+          "oklch(38% 0.0163 95.2)",
+          "oklch(49% 0.0163 95.2)",
+          "oklch(61% 0.0163 95.2)",
+          "oklch(72% 0.0163 95.2)",
+          "oklch(84% 0.0163 95.2)",
+          "oklch(95% 0.0163 95.2)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "tonalRamp": [
+          "oklch(15% 0.0210 170.8)",
+          "oklch(26% 0.0210 170.8)",
+          "oklch(38% 0.0210 170.8)",
+          "oklch(49% 0.0210 170.8)",
+          "oklch(61% 0.0210 170.8)",
+          "oklch(72% 0.0210 170.8)",
+          "oklch(84% 0.0210 170.8)",
+          "oklch(95% 0.0210 170.8)"
+        ]
+      },
+      "dim": {
+        "role": "neutral",
+        "displayName": "Muted ink",
+        "tonalRamp": [
+          "oklch(15% 0.0173 119.4)",
+          "oklch(26% 0.0173 119.4)",
+          "oklch(38% 0.0173 119.4)",
+          "oklch(49% 0.0173 119.4)",
+          "oklch(61% 0.0173 119.4)",
+          "oklch(72% 0.0173 119.4)",
+          "oklch(84% 0.0173 119.4)",
+          "oklch(95% 0.0173 119.4)"
+        ]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Section rule",
+        "tonalRamp": [
+          "oklch(15% 0.0190 100.2)",
+          "oklch(26% 0.0190 100.2)",
+          "oklch(38% 0.0190 100.2)",
+          "oklch(49% 0.0190 100.2)",
+          "oklch(61% 0.0190 100.2)",
+          "oklch(72% 0.0190 100.2)",
+          "oklch(84% 0.0190 100.2)",
+          "oklch(95% 0.0190 100.2)"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Binding",
+        "tonalRamp": [
+          "oklch(15% 0.0239 117.7)",
+          "oklch(26% 0.0239 117.7)",
+          "oklch(38% 0.0239 117.7)",
+          "oklch(49% 0.0239 117.7)",
+          "oklch(61% 0.0239 117.7)",
+          "oklch(72% 0.0239 117.7)",
+          "oklch(84% 0.0239 117.7)",
+          "oklch(95% 0.0239 117.7)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Role percentages"
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Journal title"
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Chart heading"
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Counts and descriptions"
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Filter controls"
+      }
+    },
+    "motion": [
+      {
+        "name": "unfold",
+        "value": "0.72s cubic-bezier(0.14, 0.8, 0.2, 1)",
+        "purpose": "Open the book when motion is allowed."
+      },
+      {
+        "name": "controls",
+        "value": "0.15s",
+        "purpose": "Transition color and background when motion is allowed."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "English filters",
+        "value": "1040px"
+      },
+      {
+        "name": "Compact",
+        "value": "1000px"
+      },
+      {
+        "name": "Three columns",
+        "value": "880px"
+      },
+      {
+        "name": "Stacked",
+        "value": "690px"
+      },
+      {
+        "name": "Stacked totals",
+        "value": "530px"
+      },
+      {
+        "name": "Large counts",
+        "value": "475px"
+      },
+      {
+        "name": "Narrow margins",
+        "value": "400px"
+      },
+      {
+        "name": "Compact labels",
+        "value": "375px"
+      },
+      {
+        "name": "Smallest controls",
+        "value": "355px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Theme switch",
+      "kind": "button",
+      "refersTo": "tool",
+      "description": "Switch between day and night paper.",
+      "html": "<button class=\"ds-tool\" aria-label=\"Use dark theme\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M21 13.2A9 9 0 0 1 10.8 3 9 9 0 0 0 21 13.2Z\"/></svg></button>",
+      "css": "button,select{color:var(--ink, #212f2a);border:0;border-radius:6px;padding:0;background:none;font:500 13px/1.55 var(--sans,-apple-system,BlinkMacSystemFont,\"Segoe UI\",\"PingFang SC\",\"Microsoft YaHei\",sans-serif);cursor:pointer}button:hover,select:hover{color:var(--ink, #212f2a);background:var(--hover, #e9e6da)}:focus-visible{outline:2px solid var(--leaf, #155846);outline-offset:3px}@media(prefers-reduced-motion:no-preference){button,select{transition:background .15s,color .15s}}svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}.ds-tool{color:var(--dim, #676a5f);display:grid;place-items:center;width:36px;height:36px}"
+    },
+    {
+      "name": "Source selector",
+      "kind": "input",
+      "refersTo": "source",
+      "description": "Filter messages by tool.",
+      "html": "<span class=\"ds-picker\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"m3 7 9-5 9 5-9 5-9-5Zm0 5 9 5 9-5m-18 5 9 5 9-5\"/></svg><select aria-label=\"Source\"><option>All sources</option><option>Codex</option><option>Claude Code</option></select><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"m6 9 6 6 6-6\"/></svg></span>",
+      "css": "button,select{color:var(--ink, #212f2a);border:0;border-radius:6px;padding:0;background:none;font:500 13px/1.55 var(--sans,-apple-system,BlinkMacSystemFont,\"Segoe UI\",\"PingFang SC\",\"Microsoft YaHei\",sans-serif);cursor:pointer}button:hover,select:hover{color:var(--ink, #212f2a);background:var(--hover, #e9e6da)}:focus-visible{outline:2px solid var(--leaf, #155846);outline-offset:3px}@media(prefers-reduced-motion:no-preference){button,select{transition:background .15s,color .15s}}svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}.ds-picker{position:relative;display:inline-flex;align-items:center;color:var(--ink, #212f2a)}.ds-picker svg{position:absolute;width:16px;pointer-events:none}.ds-picker svg:first-child{left:12px}.ds-picker svg:last-child{right:10px}.ds-picker select{appearance:none;padding:0 32px 0 36px;min-width:144px;height:39px;border:1px solid var(--rule, #d9d7c9);background:var(--paper, #faf8f1)}.ds-picker select:hover{border-color:var(--line, #b8bcab);background:var(--wash, #f0ede2)}"
+    },
+    {
+      "name": "Period control",
+      "kind": "nav",
+      "refersTo": "period",
+      "description": "Choose the number of days to include.",
+      "html": "<div class=\"ds-period\"><button aria-pressed=\"true\">7 天</button><button aria-pressed=\"false\">30 天</button><button aria-pressed=\"false\">90 天</button></div>",
+      "css": "button,select{color:var(--ink, #212f2a);border:0;border-radius:6px;padding:0;background:none;font:500 13px/1.55 var(--sans,-apple-system,BlinkMacSystemFont,\"Segoe UI\",\"PingFang SC\",\"Microsoft YaHei\",sans-serif);cursor:pointer}button:hover,select:hover{color:var(--ink, #212f2a);background:var(--hover, #e9e6da)}:focus-visible{outline:2px solid var(--leaf, #155846);outline-offset:3px}@media(prefers-reduced-motion:no-preference){button,select{transition:background .15s,color .15s}}.ds-period{display:inline-flex;gap:2px;background:var(--wash, #f0ede2);padding:3px;border-radius:8px}.ds-period button{color:var(--dim, #676a5f);min-width:58px;height:33px;padding:0 10px}.ds-period button[aria-pressed=true]{color:var(--paper, #faf8f1);background:var(--ink, #212f2a)}"
+    },
+    {
+      "name": "Sample badge",
+      "kind": "chip",
+      "refersTo": "sample",
+      "description": "Identify synthetic data in a demo.",
+      "html": "<span class=\"ds-sample\">示例数据</span>",
+      "css": ".ds-sample{font:12px/1.55 var(--sans,sans-serif);color:var(--rust, #a54120);border:1px solid color-mix(in srgb,var(--rust, #a54120) 40%,transparent);padding:2px 9px;border-radius:4px;letter-spacing:.04em}"
+    },
+    {
+      "name": "Open book",
+      "kind": "custom",
+      "refersTo": "book",
+      "description": "A simplified sample of the page curves for a 57% learning share.",
+      "html": "<svg viewBox=\"0 0 560 266\" role=\"img\" aria-label=\"57% learning, 43% delegation\"><g class=\"ds-binding\"><path d=\"M280 9v27M264 42h32\"/><circle cx=\"280\" cy=\"74\" r=\"38\" stroke-dasharray=\"1.3 5.3\"/></g><circle fill=\"var(--r, #c69532)\" cx=\"280\" cy=\"74\" r=\"12\"/><g transform=\"translate(280 240) scale(-1 -1)\" class=\"ds-leaf\"><path d=\"M1 0C65.00 54.00 168.84 55.00 252.00 34.00Q258.00 18.02 257.00 19.00M1 0C60.71 58.65 158.39 66.36 251.15 49.59Q257.15 26.28 257.00 19.00M1 0C56.44 63.30 147.06 77.65 248.60 65.09Q254.60 34.50 257.00 19.00M1 0C52.22 67.95 135.10 88.77 244.38 80.44Q250.38 42.63 257.00 19.00M1 0C48.06 72.60 122.77 99.66 238.52 95.55Q244.52 50.64 257.00 19.00M1 0C43.99 77.26 110.31 110.23 231.07 110.34Q237.07 58.48 257.00 19.00M1 0C40.02 81.91 97.96 120.42 222.10 124.75Q228.10 66.12 257.00 19.00M1 0C36.19 86.56 85.92 130.13 211.68 138.69Q217.68 73.50 257.00 19.00M1 0C32.50 91.21 74.38 139.32 199.90 152.09Q205.90 80.61 257.00 19.00M1 0C28.98 95.86 63.49 147.89 186.86 164.89Q192.86 87.39 257.00 19.00M1 0C25.64 100.51 53.39 155.80 172.67 177.02Q178.67 93.82 257.00 19.00M1 0C22.50 105.16 44.15 162.98 157.46 188.42Q163.46 99.86 257.00 19.00M1 0C19.58 109.81 35.85 169.36 141.34 199.02Q147.34 105.48 257.00 19.00M1 0C16.89 114.47 28.51 174.90 124.47 208.78Q130.47 110.66 257.00 19.00M1 0C14.45 119.12 22.11 179.55 106.98 217.65Q112.98 115.36 257.00 19.00\" stroke-width=\"1.5659999999999998\" /><path d=\"M2 -5Q110 35 264 13M3 -10Q87 17 267 7\" stroke-width=\"2.5\" /></g><g transform=\"translate(280 240) scale(1 -1)\" class=\"ds-rust\"><path d=\"M1 0C65.00 54.00 168.84 55.00 252.00 34.00Q258.00 18.02 257.00 19.00M1 0C59.87 59.56 156.24 68.58 250.78 52.63Q256.78 27.89 257.00 19.00M1 0C54.78 65.12 142.45 82.02 247.15 71.12Q253.15 37.69 257.00 19.00M1 0C49.77 70.68 127.90 95.19 241.14 89.33Q247.14 47.35 257.00 19.00M1 0C44.87 76.24 113.03 107.96 232.83 107.15Q238.83 56.79 257.00 19.00M1 0C40.11 81.80 98.24 120.19 222.32 124.42Q228.32 65.95 257.00 19.00M1 0C35.54 87.36 83.88 131.76 209.74 141.04Q215.74 74.75 257.00 19.00M1 0C31.18 92.92 70.28 142.55 195.24 156.88Q201.24 83.14 257.00 19.00M1 0C27.07 98.48 57.69 152.44 179.00 171.81Q185.00 91.06 257.00 19.00M1 0C23.24 104.04 46.29 161.32 161.21 185.74Q167.21 98.44 257.00 19.00M1 0C19.71 109.60 36.21 169.09 142.09 198.56Q148.09 105.24 257.00 19.00\" stroke-width=\"1.734\" /><path d=\"M2 -5Q110 35 264 13M3 -10Q87 17 267 7\" stroke-width=\"2.5\" /></g></svg>",
+      "css": "svg{width:100%;max-width:480px;fill:none}.ds-binding{stroke:var(--line, #b8bcab);stroke-width:1.2}.ds-leaf{stroke:var(--leaf, #155846)}.ds-rust{stroke:var(--rust, #a54120)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The conversation journal",
+    "overview": "The journal opens with a question. “我是在向 AI 学习，还是在交代任务？” An open book gives both answers equal prominence. Exact counts sit close enough to check each share.\n\nThe GitHub cover uses illustrated book spines and the same two-tone mark. Inside the report, the open pages change with the reader’s data.",
+    "keyCharacteristics": [
+      "Cream paper and fine rules",
+      "Two facing percentages",
+      "A book drawn from message counts"
+    ],
+    "rules": [
+      {
+        "name": "The color rule",
+        "body": "Keep the roles fixed when switching themes. Use the night palette in askmirror/report.html for dark paper and lighter lettering.",
+        "section": "colors"
+      }
+    ],
+    "dos": [
+      "Do keep labels and counts readable without color or network access.",
+      "Do mark synthetic data in public examples."
+    ],
+    "donts": [
+      "Don't include Other or Review in the two shares.",
+      "Don't present a usage share as a measure of learning."
+    ]
+  }
+}

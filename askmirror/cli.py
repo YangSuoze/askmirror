@@ -68,6 +68,7 @@ def example_rows(today):
 
 
 def render_report(rows, demo, lang):
+    from base64 import b64encode
     from importlib import resources
 
     data = {
@@ -77,7 +78,14 @@ def render_report(rows, demo, lang):
         "rows": rows,
         "time": datetime.now().strftime("%Y-%m-%d %H:%M"),
     }
-    template = resources.files("askmirror").joinpath("report.html").read_text(encoding="utf-8")
+    package = resources.files("askmirror")
+    template = package.joinpath("report.html").read_text(encoding="utf-8")
+    # Keep exported reports portable. Neither fonts nor chart code require a network.
+    for face in ("latin", "han"):
+        font = package.joinpath(f"folio-{face}.woff2").read_bytes()
+        template = template.replace(f"__FONT_{face.upper()}__", b64encode(font).decode("ascii"))
+    licenses = package.joinpath("FONTS.txt").read_text(encoding="utf-8")
+    template = template.replace("__FONT_LICENSES__", licenses)
     payload = json.dumps(data, separators=(",", ":")).replace("<", "\\u003c")
     return template.replace("__ASKMIRROR_DATA__", payload)
 

@@ -5,19 +5,60 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src data:; base-uri 'none'; form-action 'none'"
     />
     <title>AskMirror · 问镜</title>
     <style>
+      @font-face {
+        font-family: Folio;
+        src: url(data:font/woff2;base64,__FONT_LATIN__) format("woff2");
+        font-weight: 200 800;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: Han;
+        src: url(data:font/woff2;base64,__FONT_HAN__) format("woff2");
+        font-weight: 700;
+        font-display: swap;
+        unicode-range: U+4E00-9FFF;
+      }
       :root {
-        --ink: #172044;
-        --dim: #5d6883;
-        --line: #dee4ef;
-        --q: #5156df;
-        --c: #00a38c;
-        --t: #f29055;
-        --o: #b4bece;
-        --paper: #f4f6fb;
+        --paper: #faf8f1;
+        --wash: #f0ede2;
+        --hover: #e9e6da;
+        --ink: #212f2a;
+        --dim: #676a5f;
+        --rule: #d9d7c9;
+        --line: #b8bcab;
+        --leaf: #155846;
+        --rust: #a54120;
+        --q: #23644f;
+        --c: #79a58b;
+        --t: #d36b3f;
+        --o: #b5b4aa;
+        --r: #c69532;
+        --serif: Folio, Han, "Songti SC", "STSong", "Noto Serif CJK SC", Georgia, serif;
+        --sans:
+          -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+        color-scheme: light;
+        scrollbar-color: var(--line) var(--paper);
+      }
+      :root[data-theme="night"] {
+        color-scheme: dark;
+        --paper: #192421;
+        --wash: #22322d;
+        --hover: #304039;
+        --ink: #f4efdf;
+        --dim: #b4bfaf;
+        --rule: #394b43;
+        --line: #52665e;
+        --leaf: #9ad2b3;
+        --rust: #f4ab82;
+        --q: #7bbc98;
+        --c: #b2d8aa;
+        --t: #e28c61;
+        --o: #8b9187;
+        --r: #e6be64;
       }
       * {
         box-sizing: border-box;
@@ -26,208 +67,341 @@
         margin: 0;
         background: var(--paper);
         color: var(--ink);
-        font:
-          15px/1.5 -apple-system,
-          BlinkMacSystemFont,
-          "Segoe UI",
-          "PingFang SC",
-          "Microsoft YaHei",
-          sans-serif;
+        font: 14px/1.55 var(--sans);
         font-variant-numeric: tabular-nums;
+        -webkit-font-smoothing: antialiased;
       }
-      main,
-      nav,
-      footer {
-        width: min(1100px, 92%);
-        margin: auto;
+      [hidden] {
+        display: none !important;
       }
-      button,
-      select {
-        font: inherit;
-        font-size: 14px;
-        cursor: pointer;
-        color: inherit;
-        background: transparent;
-        border: 0;
-      }
-      button:disabled {
-        opacity: 0.34;
-        cursor: default;
-      }
-      button:focus-visible,
-      select:focus-visible,
-      summary:focus-visible {
-        outline: 3px solid var(--q);
-        outline-offset: 3px;
-      }
-      .row,
-      nav,
-      .brand,
-      .tabs,
-      .period,
-      footer {
-        display: flex;
-        align-items: center;
-      }
-      .row,
-      nav,
-      footer {
-        justify-content: space-between;
-      }
-      header {
-        background: white;
-        border-bottom: 1px solid var(--line);
-      }
-      nav {
-        height: 71px;
-        gap: 16px;
-      }
-      .brand {
-        font-size: 23px;
-        letter-spacing: -1px;
-        font-weight: 750;
-        gap: 10px;
-      }
-      .brand svg {
-        width: 37px;
-      }
-      .brand span {
-        font-size: 16px;
-        letter-spacing: 1px;
-        margin: 2px 0 0 3px;
-      }
-      #badge {
-        margin-left: auto;
-        background: #ecedff;
-        color: #4446b4;
-        border-radius: 6px;
-        padding: 4px 10px;
-        font-size: 13px;
-      }
-      #lang {
-        color: var(--dim);
-        font-weight: 550;
-        padding: 6px 4px;
-      }
-      .top {
-        padding: 36px 0 23px;
-        gap: 16px;
-        flex-wrap: wrap;
+      ::selection {
+        color: var(--paper);
+        background: var(--leaf);
       }
       h1,
       h2,
-      p {
+      p,
+      figure {
         margin: 0;
       }
-      h1 {
-        font-size: 30px;
-        letter-spacing: -1px;
-        line-height: 1.3;
+      button,
+      select {
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+        background: none;
+        padding: 0;
+        margin: 0;
+        border: 0;
+        border-radius: 6px;
       }
-      h2 {
-        font-size: 19px;
-        font-weight: 650;
+      button:not(:disabled):hover,
+      select:hover,
+      summary:hover {
+        background: var(--hover);
+        color: var(--ink);
+      }
+      button:disabled {
+        opacity: 0.3;
+        cursor: default;
+      }
+      button,
+      summary,
+      select {
+        transition:
+          background 0.15s,
+          color 0.15s;
+      }
+      :focus-visible {
+        outline: 2px solid var(--leaf);
+        outline-offset: 3px;
+      }
+      svg {
+        display: block;
+        flex-shrink: 0;
+      }
+      .icon {
+        width: 18px;
+        height: 18px;
+        stroke: currentColor;
+        stroke-width: 1.65;
+        fill: none;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .flex,
+      .brand,
+      .tools,
+      .period,
+      .filters,
+      .tabs,
+      .tools button,
+      .period button,
+      .role,
+      .metric,
+      .row,
+      summary {
+        display: flex;
+        align-items: center;
+      }
+      .flex {
+        justify-content: space-between;
+      }
+      .wrap {
+        width: min(1120px, 90vw);
+        margin: auto;
+      }
+      header {
+        border-bottom: 1px solid var(--rule);
+      }
+      header .wrap {
+        height: 76px;
+      }
+      .brand {
+        gap: 11px;
+        line-height: 1;
+      }
+      .brand svg {
+        width: 39px;
+        height: 38px;
+      }
+      .wordmark {
+        font: 610 29px/1 var(--serif);
+        letter-spacing: -0.036em;
+        padding-top: 6px;
+      }
+      .han {
+        font: 700 18px/1.2 var(--serif);
+        letter-spacing: 0.1em;
+        border-left: 1px solid var(--line);
+        padding-left: 13px;
+        margin-left: 3px;
+      }
+      .tools {
+        gap: 5px;
+        color: var(--dim);
+        font-size: 13px;
+      }
+      .tools button,
+      .period button {
+        height: 36px;
+        min-width: 36px;
+        justify-content: center;
+        gap: 7px;
+      }
+      #badge {
+        font-size: 12px;
+        color: var(--rust);
+        border: 1px solid color-mix(in srgb, var(--rust) 40%, transparent);
+        padding: 2px 9px;
+        border-radius: 4px;
+        letter-spacing: 0.04em;
+        margin-right: 12px;
+      }
+      #lang {
+        padding-inline: 8px;
+        font-weight: 500;
+      }
+      #theme {
+        margin-left: 2px;
+      }
+      [data-theme="night"] #moon,
+      :root:not([data-theme="night"]) #sun {
+        display: none;
+      }
+      .top {
+        padding: 34px 0 22px;
+        gap: 20px;
+        flex-wrap: wrap;
+      }
+      .heading {
+        display: flex;
+        align-items: center;
+        gap: 26px;
+      }
+      h1 {
+        font: 700 32px/1.3 var(--serif);
+        letter-spacing: 0.04em;
+      }
+      :lang(en) h1 {
+        letter-spacing: -0.025em;
+        font-weight: 570;
+        padding-top: 6px;
       }
       .period {
-        margin: 8px 0 0 -5px;
-        gap: 6px;
-        color: var(--dim);
+        gap: 3px;
         font-size: 14px;
+        color: var(--dim);
       }
       .period button {
-        width: 26px;
-        height: 26px;
-        border-radius: 5px;
-        font-size: 22px;
-        line-height: 19px;
-        padding: 0;
+        min-width: 30px;
       }
-      .period button:enabled:hover,
-      #lang:hover {
-        background: #e5e9f5;
+      .period svg {
+        width: 16px;
       }
       .filters {
-        gap: 12px;
+        gap: 18px;
       }
-      select,
+      .picker {
+        position: relative;
+      }
+      .picker .icon {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        pointer-events: none;
+        width: 16px;
+      }
+      .picker .icon:first-child {
+        left: 12px;
+      }
+      .picker .icon:last-child {
+        right: 10px;
+      }
+      #source {
+        appearance: none;
+        padding: 0 32px 0 36px;
+        min-width: 144px;
+        height: 39px;
+        font-weight: 500;
+        font-size: 13px;
+        border: 1px solid var(--rule);
+        background-color: var(--paper);
+      }
+      #source:hover {
+        border-color: var(--line);
+        background: var(--wash);
+      }
       .tabs {
-        background: white;
-        border: 1px solid var(--line);
-        border-radius: 9px;
-        height: 43px;
-        padding: 4px;
-      }
-      select {
-        padding: 0 12px;
-        min-width: 132px;
+        gap: 2px;
+        background: var(--wash);
+        padding: 3px;
+        border-radius: 8px;
       }
       .tabs button {
-        height: 100%;
-        border-radius: 6px;
-        padding: 0 17px;
-        font-weight: 550;
+        font-size: 13px;
+        font-weight: 500;
+        min-width: 58px;
+        height: 33px;
+        padding: 0 10px;
         color: var(--dim);
       }
       .tabs button[aria-pressed="true"] {
-        color: white;
         background: var(--ink);
-      }
-      .summary,
-      .details {
-        background: white;
-        border: 1px solid var(--line);
-        border-radius: 18px;
-      }
-      .summary {
-        padding: 0 4%;
+        color: var(--paper);
       }
       .balance {
         display: grid;
-        grid-template-columns: 1fr 46% 1fr;
-        gap: 28px;
-        padding: 42px 0 34px;
         align-items: center;
+        grid-template-columns: 1fr 44% 1fr;
+        padding: 10px 0 28px;
+        position: relative;
+      }
+      .side {
+        color: var(--leaf);
+        text-align: center;
+        min-width: 0;
+      }
+      .side.right {
+        color: var(--rust);
       }
       .role {
-        font-size: 17px;
-        font-weight: 600;
+        justify-content: center;
+        gap: 9px;
+        font: 700 21px/1.35 var(--serif);
+        letter-spacing: 0.03em;
+      }
+      :lang(en) .role {
+        font-weight: 550;
+        letter-spacing: -0.01em;
+      }
+      .role .icon {
+        width: 21px;
+        height: 21px;
       }
       .big {
-        font-size: clamp(48px, 5.4vw, 76px);
-        font-weight: 650;
-        line-height: 1.14;
-        letter-spacing: -0.055em;
-        padding: 4px 0 6px;
+        font: 440 clamp(48px, 6.8vw, 86px)/1 var(--serif);
+        letter-spacing: -0.04em;
+        margin: 20px 0 0;
+        white-space: nowrap;
       }
       .big small {
-        font-size: 0.52em;
-        letter-spacing: -0.03em;
+        font-size: 0.5em;
+        letter-spacing: -0.035em;
         margin-left: 4px;
       }
-      .muted,
-      small.note,
-      footer {
+      .side p {
         font-size: 14px;
         color: var(--dim);
+        letter-spacing: 0.02em;
       }
-      .right {
-        text-align: right;
+      #book {
+        margin: auto;
+        width: 100%;
+        max-width: 480px;
+        position: relative;
       }
-      #matrix {
-        display: grid;
-        grid-template-columns: repeat(20, 1fr);
-        grid-template-rows: repeat(5, auto);
-        grid-auto-flow: column;
-        gap: clamp(3px, 0.39vw, 6px);
+      #pages {
+        width: 100%;
+        height: auto;
+        overflow: visible;
       }
-      #matrix i {
-        aspect-ratio: 0.93;
-        background: #e7ebf4;
-        clip-path: polygon(0 0, 100% 0, 100% 83%, 45% 83%, 16% 100%, 16% 83%, 0 83%);
-        border-radius: 31% 31% 20% 28%;
+      #pages .leaf {
+        fill: none;
+        stroke: var(--leaf);
       }
-      #matrix .task {
-        transform: scaleX(-1);
+      #pages .rust {
+        fill: none;
+        stroke: var(--rust);
+      }
+      #pages .ghost {
+        stroke: var(--line);
+        fill: none;
+      }
+      #pages .binding {
+        stroke: var(--line);
+        fill: none;
+        stroke-width: 1.2;
+      }
+      @keyframes unfold {
+        from {
+          clip-path: inset(0 38%);
+          opacity: 0.48;
+        }
+        to {
+          clip-path: inset(0);
+          opacity: 1;
+        }
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        #pages {
+          animation: unfold 0.72s cubic-bezier(0.14, 0.8, 0.2, 1);
+        }
+      }
+      .legend {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 14px;
+        border-block: 1px solid var(--line);
+        padding: 21px 28px;
+        background: var(--wash);
+      }
+      .metric {
+        gap: 9px;
+        line-height: 1.4;
+        font-size: 14px;
+        white-space: nowrap;
+      }
+      .metric b {
+        font: 540 28px/1 var(--serif);
+        padding-top: 6px;
+        margin-left: 6px;
+        letter-spacing: -0.02em;
+      }
+      .metric.total {
+        padding-left: 3.6%;
+        border-left: 1px solid var(--line);
       }
       .question {
         --color: var(--q);
@@ -242,351 +416,800 @@
         --color: var(--o);
       }
       .review {
-        --color: #b58b28;
-      }
-      #quality {
-        color: var(--dim);
-        padding: 0 0 19px;
-        font-size: 13px;
-        line-height: 1.65;
-      }
-      #matrix i[class],
-      .dot,
-      .stack i {
-        background: var(--color);
-      }
-      .legend {
-        border-top: 1px solid var(--line);
-        padding: 22px 0;
-        display: grid;
-        grid-template-columns: repeat(5, 1fr) auto;
-        gap: 14px;
-      }
-      .metric {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        white-space: nowrap;
-      }
-      .metric b {
-        font-size: 23px;
-        font-weight: 620;
-        letter-spacing: -0.7px;
-      }
-      .metric span {
-        color: var(--dim);
-        font-size: 14px;
+        --color: var(--r);
       }
       .dot {
-        width: 11px;
-        height: 11px;
+        height: 10px;
+        width: 10px;
+        border-radius: 50%;
         display: inline-block;
-        border-radius: 3px;
+        background: var(--color);
         flex-shrink: 0;
       }
-      .total {
-        padding-left: 2.5vw;
-        border-left: 1px solid var(--line);
-      }
       #empty {
-        padding: 14px 0 21px;
+        padding: 16px 18px;
+        text-align: center;
+        background: var(--wash);
+        border-top: 1px solid var(--rule);
         color: var(--dim);
       }
       .details {
-        margin: 20px 0 0;
         display: grid;
-        grid-template-columns: minmax(0, 1fr) 32%;
-        padding: 30px 0 32px;
+        grid-template-columns: minmax(0, 1fr) 30%;
+        margin: 38px 0 34px;
+        align-items: stretch;
       }
-      .chart,
-      .reading {
-        padding: 0 clamp(22px, 3.2vw, 44px);
+      .chart {
+        padding-right: 6%;
+        min-width: 0;
       }
-      .reading {
-        border-left: 1px solid var(--line);
+      h2 {
+        font: 700 22px/1.4 var(--serif);
+        letter-spacing: 0.04em;
       }
-      .charthead {
-        gap: 9px;
-        flex-wrap: wrap;
+      :lang(en) h2 {
+        font-weight: 570;
+        letter-spacing: -0.015em;
+        padding-top: 4px;
+      }
+      #hint {
+        font-size: 12px;
+        color: var(--dim);
       }
       #graph {
-        height: 175px;
+        --gutter: 32px;
         position: relative;
-        margin: 29px 0 28px 34px;
+        height: 175px;
+        margin: 38px 0 34px var(--gutter);
+      }
+      #ticks,
+      #bars {
+        position: absolute;
+        inset: 0;
       }
       .tick {
         position: absolute;
         width: 100%;
-        border-top: 1px dashed var(--line);
-        pointer-events: none;
+        border-top: 1px dashed var(--rule);
+      }
+      .tick:first-child {
+        border-top: 1px solid var(--line);
       }
       .tick span {
         position: absolute;
-        left: -38px;
-        width: 28px;
-        text-align: right;
-        top: -10px;
-        color: var(--dim);
+        right: calc(100% + 12px);
+        top: -1px;
+        transform: translateY(-50%);
         font-size: 12px;
+        color: var(--dim);
       }
       #bars {
-        position: absolute;
-        inset: 0;
         display: flex;
       }
       .day {
         position: relative;
         flex: 1;
         min-width: 0;
+        height: 100%;
         display: flex;
-        align-items: center;
-        justify-content: end;
-        flex-direction: column;
-        padding: 0;
-        border-radius: 5px;
+        align-items: flex-end;
+        justify-content: center;
+        border-radius: 0;
+        isolation: isolate;
       }
-      .day:hover,
-      .day[aria-pressed="true"] {
-        background: #f1f4fa;
+      .day:hover:not(:disabled) {
+        background: none;
+      }
+      .day:before {
+        content: "";
+        position: absolute;
+        inset: -15px 8% -1px;
+        z-index: -1;
+        border-radius: 6px 6px 0 0;
+      }
+      .day[aria-pressed="true"]:before,
+      .day:hover:before {
+        background: color-mix(in srgb, var(--ink) 5%, transparent);
       }
       .day span {
         position: absolute;
-        top: calc(100% + 9px);
+        top: calc(100% + 10px);
         font-size: 12px;
-        color: var(--dim);
         white-space: nowrap;
+        color: var(--dim);
       }
       .day[aria-pressed="true"] span {
-        color: var(--q);
-        font-weight: bold;
+        font-weight: 650;
+        color: var(--ink);
       }
       .stack {
         display: flex;
         flex-direction: column-reverse;
-        width: min(46%, 44px);
+        width: min(49%, 48px);
         overflow: hidden;
-        border-radius: 5px 5px 0 0;
+        border-radius: 3px 3px 0 0;
       }
       .stack i {
-        display: block;
-        width: 100%;
+        background: var(--color);
       }
-      .day[aria-pressed="true"]::before {
+      .day:after {
         content: attr(data-n);
-        color: var(--ink);
-        font-size: 12px;
-        font-weight: 600;
         position: absolute;
-        bottom: calc(var(--height) + 2px);
+        bottom: calc(var(--height) + 5px);
+        font-size: 12px;
+        font-weight: 550;
+        color: var(--ink);
+        pointer-events: none;
+      }
+      .day[aria-pressed="true"]:after {
+        font-weight: 750;
       }
       #bars.dense .stack {
-        width: 75%;
-        border-radius: 2px 2px 0 0;
+        width: 72%;
+        border-radius: 1px 1px 0 0;
+      }
+      .dense .day:after {
+        display: none;
+      }
+      .dense .day[aria-pressed="true"]:before {
+        background: var(--ink);
+        inset: auto auto -6px;
+        width: 6px;
+        height: 4px;
+        border-radius: 1px;
+      }
+      .dense .day[aria-pressed="true"] .stack {
+        outline: 1px solid var(--ink);
+      }
+      .day-nav {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 3px;
+      }
+      .day-nav button {
+        display: grid;
+        place-items: center;
+        height: 34px;
+        width: 34px;
+        color: var(--dim);
+      }
+      .day-nav button svg {
+        width: 16px;
+      }
+      #dayPick {
+        display: flex;
+        align-items: center;
+        gap: 3px;
+      }
+      .reading {
+        padding-left: 11%;
+        border-left: 1px solid var(--rule);
+      }
+      #dayTitle {
+        font-family: var(--sans);
+        font-size: 16px;
+        font-weight: 600;
+        letter-spacing: 0;
       }
       #readingRows {
-        margin-top: 17px;
+        margin: 12px 0 17px;
       }
-      #readingRows .row {
-        height: 37px;
-        gap: 8px;
+      .row {
+        gap: 10px;
+        min-height: 34px;
+        font-size: 14px;
       }
-      #readingRows .row span {
+      .row b {
+        font-weight: 580;
+        margin-left: auto;
+        min-width: 22px;
+        text-align: right;
+      }
+      .rail {
+        margin-right: 6%;
+        display: block;
+        height: 3px;
+        background: var(--wash);
+        width: 37%;
+        margin-left: auto;
+      }
+      #readingRows .row b {
+        margin-left: 0;
+      }
+      #readingRows .row .kind-name {
         margin-right: auto;
-        color: var(--dim);
+      }
+      .rail i {
+        background: var(--color);
+        display: block;
+        height: 100%;
       }
       #readSum {
         padding-top: 13px;
-        border-top: 1px solid var(--line);
-        font-weight: 600;
-        margin-top: 10px;
+        border-top: 1px solid var(--rule);
+        font-weight: 550;
       }
-      #dayTitle {
-        font-size: 18px;
+      #readSum b {
+        font: 580 24px/1 var(--serif);
+        padding-top: 4px;
       }
       .guide {
+        border-top: 1px solid var(--rule);
+        font-size: 13px;
         color: var(--dim);
-        font-size: 14px;
-        padding: 20px 2px 15px;
-      }
-      .guide p {
-        max-width: 78ch;
-        padding-top: 10px;
-        line-height: 1.8;
+        padding: 12px 0;
       }
       summary {
         cursor: pointer;
+        gap: 8px;
+        list-style: none;
+        min-height: 38px;
         width: fit-content;
+        border-radius: 6px;
+        padding: 4px;
+      }
+      summary::-webkit-details-marker {
+        display: none;
+      }
+      .guide[open] summary svg {
+        transform: rotate(90deg);
+      }
+      .guide p {
+        max-width: 72ch;
+        line-height: 1.9;
+        margin: 9px 0 9px 30px;
+      }
+      #quality {
+        color: var(--ink);
       }
       footer {
+        padding: 16px 0 25px;
+        border-top: 1px solid var(--rule);
+        font-size: 12px;
+        color: var(--dim);
         gap: 8px;
         flex-wrap: wrap;
-        padding: 17px 2px 28px;
-        border-top: 1px solid var(--line);
-        font-size: 12px;
       }
-      @media (max-width: 960px) {
-        .legend {
-          grid-template-columns: repeat(3, 1fr);
+      #privacy {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+      }
+      #privacy .icon {
+        width: 15px;
+        height: 15px;
+      }
+      @media (max-width: 1000px) {
+        .wrap {
+          width: 92vw;
         }
-        .total {
-          grid-column: auto;
-          justify-content: flex-start;
+        .filters {
+          gap: 10px;
+        }
+        .tabs button {
+          min-width: 48px;
+          padding-inline: 8px;
+        }
+        .heading {
+          gap: 14px;
+        }
+        h1 {
+          font-size: 27px;
+        }
+        .role {
+          font-size: 18px;
+        }
+        .legend {
+          padding: 16px;
+        }
+        .metric {
+          font-size: 13px;
+          gap: 7px;
+        }
+        .metric b {
+          font-size: 24px;
+          margin-left: 1px;
+        }
+        .reading {
+          padding-left: 8%;
+        }
+        .details {
+          grid-template-columns: minmax(0, 1fr) 31%;
+        }
+        .rail {
+          width: 27%;
+        }
+      }
+      @media (min-width: 881px) and (max-width: 1040px) {
+        :lang(en) .heading,
+        :lang(en) .filters {
+          width: 100%;
+          justify-content: space-between;
+        }
+      }
+      @media (max-width: 880px) {
+        .top {
+          gap: 17px;
+          padding: 23px 0;
+        }
+        .heading,
+        .filters {
+          width: 100%;
+          justify-content: space-between;
+        }
+        .balance {
+          grid-template-columns: 1fr 42% 1fr;
+          padding: 16px 0 32px;
+        }
+        .legend {
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          grid-auto-flow: row;
+          gap: 16px 8%;
+        }
+        .metric b {
+          margin-left: auto;
+        }
+        .metric.total {
           border: 0;
           padding: 0;
         }
-        .total b {
-          font-size: 16px;
+        .rail {
+          display: none;
         }
-        .balance {
-          gap: 16px;
-          grid-template-columns: 1fr 40% 1fr;
+        .big {
+          margin-top: 13px;
         }
         .role {
-          font-size: 15px;
+          font-size: 17px;
+          gap: 5px;
         }
-        .metric {
-          gap: 7px;
-        }
-        .details {
-          grid-template-columns: minmax(0, 1fr) 34%;
+        .role .icon {
+          width: 17px;
+          height: 17px;
         }
       }
-      @media (max-width: 680px) {
-        nav {
-          height: 60px;
-          gap: 10px;
+      @media (max-width: 690px) {
+        .wrap {
+          width: calc(100% - 38px);
+        }
+        header .wrap {
+          height: 62px;
         }
         .brand {
-          font-size: 20px;
           gap: 7px;
         }
-        .brand svg {
-          width: 31px;
+        .wordmark {
+          font-size: 24px;
         }
-        .brand span {
+        .brand svg {
+          width: 30px;
+        }
+        .han {
           display: none;
+        }
+        .tools {
+          gap: 1px;
+        }
+        #lang {
+          gap: 4px;
+          padding: 0 5px;
+          font-size: 12px;
+        }
+        #lang svg {
+          display: none;
+        }
+        #badge {
+          font-size: 11px;
+          margin-right: 6px;
+          padding: 2px 6px;
         }
         h1 {
           font-size: 25px;
         }
-        .top {
-          gap: 13px;
-          padding: 23px 0 15px;
+        :lang(en) h1 {
+          font-size: 24px;
+        }
+        .heading {
+          gap: 4px;
+          flex-wrap: wrap;
+        }
+        .period {
+          font-size: 12px;
+          gap: 0;
+        }
+        .period button {
+          min-width: 28px;
+          height: 36px;
         }
         .filters {
-          width: 100%;
-          gap: 6px;
+          gap: 9px;
+        }
+        #source {
+          min-width: 0;
+          padding: 0 25px 0 31px;
+          font-size: 12px;
+        }
+        .picker .icon:first-child {
+          left: 9px;
+        }
+        .picker .icon:last-child {
+          right: 7px;
         }
         .tabs button {
-          padding: 0 10px;
-          font-size: 13px;
+          font-size: 12px;
+          min-width: 47px;
         }
-        select {
-          min-width: 0;
-          padding: 0 4px;
-        }
-        .summary {
-          padding: 0 6%;
+        .top {
+          padding: 18px 0 12px;
+          gap: 11px;
         }
         .balance {
+          align-items: start;
           grid-template-columns: 1fr 1fr;
-          gap: 19px 7px;
-          padding: 23px 0;
+          row-gap: 21px;
+          padding: 6px 0 23px;
+        }
+        #book {
+          grid-area: 1/1/2/3;
+          width: min(75%, 305px);
+        }
+        .role {
+          font-size: 17px;
+        }
+        .role svg {
+          display: none;
         }
         .big {
-          font-size: clamp(36px, 11vw, 54px);
+          font-size: clamp(42px, 12vw, 58px);
         }
-        #matrix {
-          grid-column: 1/-1;
-          grid-row: 2;
-          gap: 4px;
+        .big small {
+          margin-left: 2px;
+        }
+        .side p {
+          font-size: 12px;
         }
         .legend {
-          grid-template-columns: 1fr 1fr;
-          padding: 15px 0;
-          gap: 7px 24px;
+          padding: 13px 12px;
+          gap: 11px 5%;
+        }
+        .metric {
+          flex-wrap: wrap;
+          gap: 3px 6px;
+          font-size: 12px;
+        }
+        .dot {
+          width: 8px;
+          height: 8px;
         }
         .metric b {
-          margin-left: auto;
-          font-size: 19px;
-        }
-        .metric span {
-          font-size: 13px;
-        }
-        .total {
-          border-top: 0;
-          padding-top: 0;
+          font-size: 22px;
         }
         .details {
           display: block;
-          margin-top: 14px;
-          padding: 21px 0;
+          margin: 26px 0 22px;
         }
-        .reading {
-          border: 0;
-          border-top: 1px solid var(--line);
-          margin-top: 49px;
-          padding-top: 16px;
+        h2 {
+          font-size: 20px;
+        }
+        .chart {
+          padding: 0;
         }
         #graph {
           height: 145px;
-          margin-left: 27px;
+          margin-top: 32px;
+          margin-bottom: 48px;
+          --gutter: 25px;
         }
-        #readingRows {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 0 24px;
-          margin-top: 7px;
-        }
-        #readingRows .row {
-          font-size: 13px;
-        }
-        .muted {
-          font-size: 12px;
+        .tick span {
+          right: calc(100% + 8px);
+          font-size: 10px;
         }
         .day span {
           font-size: 10px;
+        }
+        .day:after {
+          font-size: 11px;
+        }
+        .day:before {
+          inset-inline: 3%;
+        }
+        .stack {
+          width: 58%;
+        }
+        .reading {
+          border: 0;
+          border-top: 1px solid var(--rule);
+          padding: 15px 0 0;
+          display: grid;
+          grid-template-columns: 1fr auto;
+          align-items: center;
+        }
+        .day-nav {
+          justify-content: flex-start;
+          gap: 8px;
+        }
+        .day-nav button {
+          width: 36px;
+          height: 38px;
+        }
+        #dayTitle {
+          font-size: 15px;
+        }
+        #readingRows {
+          grid-area: 2/1/3/3;
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          column-gap: 9%;
+          margin: 9px 0 0;
+        }
+        .row {
+          font-size: 13px;
+          gap: 7px;
+          min-height: 31px;
+        }
+        #readSum {
+          grid-area: 1/2/2/3;
+          border: 0;
+          padding: 0;
+        }
+        .rail {
+          display: block;
+          margin-right: 0;
+          width: 22%;
+        }
+        .guide {
+          padding-block: 8px;
+        }
+        .guide p {
+          margin-left: 4px;
+        }
+        footer {
+          font-size: 11px;
+          gap: 5px 12px;
+        }
+      }
+      @media (max-width: 530px) {
+        .legend {
+          gap: 13px 4%;
+          padding: 15px 17px 12px;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+        .metric {
+          display: grid;
+          grid-template-columns: 8px 1fr;
+          grid-template-rows: auto auto;
+          gap: 1px 6px;
+        }
+        .metric b {
+          grid-column: 2;
+          margin-left: 0;
+          font-size: 25px;
+        }
+        .metric.total span {
+          grid-column: 2;
+        }
+        .metric.total:before {
+          content: "";
+          width: 8px;
+          height: 1px;
+          background: var(--ink);
+        }
+      }
+      @media (max-width: 400px) {
+        .wrap {
+          width: calc(100% - 30px);
+        }
+        .tabs button {
+          min-width: 41px;
+          padding: 0 6px;
+        }
+        .filters {
+          gap: 5px;
+        }
+        .period button {
+          min-width: 24px;
+        }
+        .rail {
+          display: none;
+        }
+        .tools button {
+          min-width: 30px;
+        }
+        .period {
+          font-size: 11px;
+        }
+        .heading {
+          column-gap: 8px;
+        }
+        :lang(en) .heading {
+          flex-direction: column;
+          align-items: start;
+        }
+        :lang(en) .period {
+          margin-left: -6px;
+        }
+        :lang(en) .metric {
+          font-size: 11px;
+        }
+        :lang(en) .tabs button {
+          font-size: 11px;
+          padding: 0 4px;
+        }
+        .legend {
+          padding-inline: 10px;
+        }
+      }
+      @media (max-width: 355px) {
+        .heading {
+          gap: 0;
+        }
+        .heading h1 {
+          font-size: 23px;
+        }
+        #dayTitle {
+          font-size: 13px;
+        }
+        .wordmark {
+          letter-spacing: -0.04em;
+        }
+        #source {
+          padding-left: 8px;
+          height: 37px;
+        }
+        .picker .icon:first-child {
+          display: none;
+        }
+        #badge {
+          margin-right: 0;
+        }
+        .role {
+          font-size: 15px;
+        }
+        .tools {
+          font-size: 11px;
+        }
+        .wordmark {
+          font-size: 22px;
+        }
+        .brand svg {
+          width: 26px;
+        }
+        .legend {
+          gap: 13px 2%;
+        }
+      }
+      @media (max-width: 400px) {
+        .day-nav button {
+          width: 30px;
+        }
+        .day-nav {
+          gap: 3px;
+        }
+        .day-nav h2 {
+          white-space: nowrap;
+        }
+        #dayPick {
+          gap: 0;
+        }
+        #readSum {
+          font-size: 12px;
+        }
+        #readSum b {
+          font-size: 21px;
+        }
+      }
+      @media (max-width: 475px) {
+        .legend.large .metric b {
+          font-size: 18px;
+        }
+        :lang(en) .side p .roleDetail {
+          display: none;
+        }
+      }
+      @media (max-width: 375px) {
+        .side p {
+          font-size: 11px;
+        }
+        :lang(en) #badge {
+          font-size: 10px;
+          padding: 2px 4px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        button,
+        summary,
+        select {
+          transition: none;
+        }
+      }
+      @media print {
+        #dayPick {
+          display: none;
+        }
+        :root {
+          print-color-adjust: exact;
+          -webkit-print-color-adjust: exact;
+        }
+        .wrap {
+          width: 100%;
+        }
+        .tools button,
+        .tabs button:not([aria-pressed="true"]),
+        .period button,
+        #hint,
+        #theme {
+          display: none;
+        }
+        .details,
+        .balance {
+          break-inside: avoid;
         }
       }
     </style>
   </head>
   <body>
     <header>
-      <nav>
+      <div class="wrap flex">
         <div class="brand">
-          <svg viewBox="0 0 42 38" aria-hidden="true">
-            <path
-              fill="#5156df"
-              d="M10 1h11a9 9 0 0 1 9 9v7a9 9 0 0 1-9 9h-9l-8 6v-8a9 9 0 0 1-3-7v-7a9 9 0 0 1 9-9Z"
-            />
-            <path
-              fill="#f29055"
-              d="M22 11h11a8 8 0 0 1 8 8v6a8 8 0 0 1-3 6v6l-8-5h-8a8 8 0 0 1-8-8v-5a8 8 0 0 1 8-8Z"
-            />
-            <path
-              fill="#202856"
-              d="M30 11v6a9 9 0 0 1-9 9h-6.75a8 8 0 0 1-.25-2v-5a8 8 0 0 1 8-8Z"
-            /></svg
-          >AskMirror <span>问镜</span>
+          <svg viewBox="0 0 44 36" aria-hidden="true">
+            <g fill="var(--leaf)">
+              <path d="M21 30C20 15 15 7 5 5v15c6 1 12 5 16 10" />
+              <path d="M21 33C14 28 9 25 1 24v5c8 0 14 1 20 4M21 19c-2-9-5-11-8-14V1c6 3 8 10 8 18" />
+            </g>
+            <g transform="translate(44 0) scale(-1 1)" fill="var(--t)">
+              <path d="M21 30C20 15 15 7 5 5v15c6 1 12 5 16 10" />
+              <path d="M21 33C14 28 9 25 1 24v5c8 0 14 1 20 4M21 19c-2-9-5-11-8-14V1c6 3 8 10 8 18" />
+            </g>
+          </svg>
+          <span class="wordmark">AskMirror</span><span class="han">问镜</span>
         </div>
-        <div id="badge" hidden></div>
-        <button id="lang"></button>
-      </nav>
+        <div class="tools">
+          <span id="badge" hidden></span>
+          <button id="lang">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <ellipse cx="12" cy="12" rx="4" ry="9" />
+              <path d="M3 12h18" /></svg
+            ><span id="langLabel"></span>
+          </button>
+          <button id="theme">
+            <svg id="moon" class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 13.2A9 9 0 0 1 10.8 3 9 9 0 1 0 21 13.2Z" />
+            </svg>
+            <svg id="sun" class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" />
+            </svg>
+          </button>
+        </div>
+      </div>
     </header>
-    <main>
-      <div class="row top">
-        <div>
+    <main class="wrap">
+      <div class="top flex">
+        <div class="heading">
           <h1 id="title"></h1>
           <div class="period">
-            <button id="prev">‹</button><span id="dates"></span><button id="next">›</button>
+            <button id="prev">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg>
+            </button>
+            <span id="dates"></span>
+            <button id="next">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
+            </button>
           </div>
         </div>
-        <div class="row filters">
-          <select id="source">
-            <option value="all"></option>
-            <option value="codex">Codex</option>
-            <option value="claude">Claude Code</option>
-          </select>
+        <div class="filters">
+          <div class="picker">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m3 7 9-5 9 5-9 5-9-5Zm0 5 9 5 9-5m-18 5 9 5 9-5" /></svg
+            ><select id="source">
+              <option value="all"></option>
+              <option value="codex">Codex</option>
+              <option value="claude">Claude Code</option></select
+            ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+          </div>
           <div class="tabs">
             <button data-days="7"></button><button data-days="30"></button
             ><button data-days="90"></button>
@@ -595,48 +1218,75 @@
       </div>
       <section class="summary" aria-live="polite">
         <div class="balance">
-          <div>
-            <div class="role" id="teacher"></div>
+          <div class="side">
+            <div class="role">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 6C9 4 6 3 2 4v14c4-1 7 0 10 2 3-2 6-3 10-2V4c-4-1-7 0-10 2v14" /></svg
+              ><span id="teacher"></span>
+            </div>
             <div class="big" id="leftPct"></div>
-            <p class="muted" id="leftNum"></p>
+            <p id="leftNum"></p>
           </div>
-          <div id="matrix" aria-hidden="true"></div>
-          <div class="right">
-            <div class="role" id="executor"></div>
+          <figure id="book"><svg id="pages" viewBox="0 0 560 266" aria-hidden="true"></svg></figure>
+          <div class="side right">
+            <div class="role">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m3 10 18-7-7 18-3-8-8-3Zm8 3L21 3" /></svg
+              ><span id="executor"></span>
+            </div>
             <div class="big" id="rightPct"></div>
-            <p class="muted" id="rightNum"></p>
+            <p id="rightNum"></p>
           </div>
         </div>
-        <div class="legend" id="legend"></div>
-        <p id="quality"></p>
         <p id="empty" hidden></p>
+        <div class="legend" id="legend"></div>
       </section>
       <section class="details">
         <div class="chart">
-          <div class="row charthead">
+          <div class="flex">
             <h2 id="trend"></h2>
-            <span class="muted" id="hint"></span>
+            <span id="hint"></span>
           </div>
           <div id="graph">
-            <div id="ticks"></div>
+            <div id="ticks" aria-hidden="true"></div>
             <div id="bars"></div>
           </div>
         </div>
         <div class="reading" aria-live="polite">
-          <h2 id="dayTitle"></h2>
+          <div class="day-nav">
+            <h2 id="dayTitle"></h2>
+            <div id="dayPick">
+              <button id="yesterday">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg>
+              </button>
+              <button id="tomorrow">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
+              </button>
+            </div>
+          </div>
           <div id="readingRows"></div>
           <div class="row" id="readSum"></div>
         </div>
       </section>
       <details class="guide">
-        <summary id="method"></summary>
+        <summary>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg
+          ><span id="method"></span>
+        </summary>
+        <p id="quality"></p>
         <p id="explain"></p>
       </details>
     </main>
-    <footer>
-      <div id="privacy"></div>
-      <div id="snapshot"></div>
+    <footer class="wrap flex">
+      <div id="privacy">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m12 2 8 3v6c0 5-3 8-8 11-5-3-8-6-8-11V5z" />
+          <path d="m8 12 3 3 5-6" /></svg
+        ><span id="privacyText"></span>
+      </div>
+      <span id="snapshot"></span>
     </footer>
+    <template id="font-licenses">__FONT_LICENSES__</template>
     <script>
       "use strict";
       const data = __ASKMIRROR_DATA__;
@@ -667,24 +1317,120 @@
           ["Questions", "Corrections", "Tasks", "Other", "Review"],
         );
       const dot = (i) => '<i class="dot ' + kinds[i] + '"></i>';
+      // Each line represents about one percentage point. Vary both the height
+      // and the density of the fan so the split is legible without the colours.
+      function drawBook(share, valid) {
+        function half(direction, count, value, color) {
+          const active = value > 0;
+          // Limit page height so a 100% side still clears the center ornament.
+          const angle = active ? 0.58 + 0.74 * Math.min(0.79, value / 100) : 0.34;
+          const lines = active ? Math.max(1, count) : 5;
+          const weight = Math.max(1.24, 2.25 - 0.012 * lines);
+          const paths = [];
+          for (let i = 0; i < lines; i++) {
+            const u = lines === 1 ? 0.45 : i / (lines - 1);
+            const a = angle * u;
+            const x = 252 - 200 * (1 - Math.cos(a * 1.29));
+            const y = 34 + 218 * Math.sin(a);
+            const d = [
+              x,
+              y,
+              65 - 60 * Math.sin(a),
+              54 + 65 * a,
+              x * (0.67 - 0.55 * Math.sin(a)),
+              y + 21 - 59 * a,
+              x + 6,
+              y * 0.53,
+              257,
+              19,
+            ];
+            const [tx, ty, cx, cy, dx, dy, rx, ry, ex, ey] = d.map((v) => v.toFixed(2));
+            paths.push(
+              "M1 0C" +
+                cx +
+                " " +
+                cy +
+                " " +
+                dx +
+                " " +
+                dy +
+                " " +
+                tx +
+                " " +
+                ty +
+                "Q" +
+                rx +
+                " " +
+                ry +
+                " " +
+                ex +
+                " " +
+                ey,
+            );
+          }
+          return (
+            '<g transform="translate(280 240) scale(' +
+            direction +
+            ' -1)" class="' +
+            (active ? color : "ghost") +
+            '">' +
+            '<path d="' +
+            paths.join("") +
+            '" stroke-width="' +
+            weight +
+            '" />' +
+            '<path d="M2 -5Q110 35 264 13M3 -10Q87 17 267 7" stroke-width="2.5" />' +
+            "</g>"
+          );
+        }
+        const count = Math.round(share);
+        $("pages").innerHTML =
+          '<g class="binding"><path d="M280 9v27M264 42h32"/><circle cx="280" cy="74" r="38" stroke-dasharray="1.3 5.3"/></g>' +
+          '<circle fill="var(--r)" cx="280" cy="74" r="12"/>' +
+          half(-1, count, valid ? share : 0, "leaf") +
+          half(1, 100 - count, valid ? 100 - share : 0, "rust");
+        $("book").title = t(
+          "左页表示向 AI 学习，右页表示委托 AI 执行。书页越密，占比越高。",
+          "Page density represents the two role shares",
+        );
+      }
+
+      function themeLabel() {
+        const night = document.documentElement.dataset.theme === "night";
+        const label = night
+          ? t("切换到日间模式", "Use light theme")
+          : t("切换到夜间模式", "Use dark theme");
+        $("theme").title = label;
+        $("theme").setAttribute("aria-label", label);
+      }
+      $("theme").onclick = () => {
+        const html = document.documentElement;
+        html.dataset.theme = html.dataset.theme === "night" ? "day" : "night";
+        themeLabel();
+      };
+
       function render() {
+        themeLabel();
         document.documentElement.lang = t("zh-CN", "en");
-        $("title").textContent = t("对话复盘", "Conversation review");
+        $("title").textContent = t("对话复盘", "Conversation journal");
         $("badge").hidden = !data.demo;
         $("badge").textContent = t("示例数据", "Sample data");
-        $("lang").textContent = t("English", "中文");
+        $("langLabel").textContent = t("English", "中文");
         $("source").setAttribute("aria-label", t("来源", "Source"));
         $("source").options[0].textContent = t("全部来源", "All sources");
-        $("teacher").textContent = t("把 AI 当老师", "AI as teacher");
-        $("executor").textContent = t("把 AI 当执行者", "AI as executor");
-        $("trend").textContent = t("每日分布", "Daily activity");
+        $("teacher").textContent = t("向 AI 学习", "Learning from AI");
+        $("executor").textContent = t("委托 AI 执行", "Delegating to AI");
+        $("trend").textContent = t("每日消息分布", "Daily messages");
         $("hint").textContent = t("选择日期查看明细", "Select a day for details");
-        $("method").textContent = t("这些数字怎么算？", "How are these numbers calculated?");
-        $("explain").textContent = t(
-          "每条消息只计一次。提问和纠正归入老师，需求和命令归入执行者。其他与待复核都不计入两个占比。每个气泡约占 1%，小类可能因取整而不显示。分类模型分别判断意图与期待结果，有分歧时再做一次判断。至少两次给出相同的明确标签才会自动归类，其余留待复核。占比不能衡量学习成效。可用 askmirror recent 和 askmirror label 修正误判。",
-          "Each submission counts once. Questions and corrections count toward teacher, tasks toward executor. Both shares exclude Other and Review. Two matching labels are required, with a third pass if the first two disagree. Each bubble represents about 1%, so small groups may round to zero. Labels estimate intent. They cannot measure learning outcomes. Use askmirror recent and askmirror label to fix mistakes.",
+        $("method").textContent = t(
+          "如何计算占比与复核分类",
+          "How to read the shares and review labels",
         );
-        $("privacy").textContent = t(
+        $("explain").textContent = t(
+          "每条消息只计一次。提问和纠正归入老师，需求和命令归入执行者。其他与待复核都不计入两个占比。书页越密，对应的角色占比越高。分类模型分别判断意图与期待结果，有分歧时再做一次判断。至少两次给出相同的明确标签才会自动归类，其余留待复核。占比不能衡量学习成效。可用 askmirror recent 和 askmirror label 修正误判。",
+          "Each submission counts once. Questions and corrections count toward teacher, tasks toward executor. Both shares exclude Other and Review. Two matching labels are required, with a third pass if the first two disagree. Denser pages indicate a larger share. Labels estimate intent. They cannot measure learning outcomes. Use askmirror recent and askmirror label to fix mistakes.",
+        );
+        $("privacyText").textContent = t(
           "本地快照，仅含按日汇总的次数",
           "Offline snapshot with daily counts only",
         );
@@ -696,7 +1442,12 @@
         });
         const end = endTime - offset * oneDay;
         const dates = Array.from({ length: days }, (_, i) => iso(end - (days - 1 - i) * oneDay));
-        $("dates").textContent = dates[0].replaceAll("-", ".") + " – " + iso(end).replaceAll("-", ".");
+        $("dates").textContent =
+          dates[0].replaceAll("-", ".") +
+          " – " +
+          iso(end)
+            .slice(dates[0].slice(0, 4) === iso(end).slice(0, 4) ? 5 : 0)
+            .replaceAll("-", ".");
         $("prev").disabled = dates[0] <= first;
         $("next").disabled = !offset;
         $("prev").setAttribute("aria-label", t("上一时段", "Previous period"));
@@ -722,20 +1473,18 @@
         const pct = (n) => (valid ? n.toFixed(1) + "<small>%</small>" : "—");
         $("leftPct").innerHTML = pct(share);
         $("rightPct").innerHTML = pct(100 - share);
-        $("leftNum").textContent = msg(q + c);
-        $("rightNum").textContent = msg(a);
-        const cut = Math.round((100 * q) / valid),
-          mid = Math.round((100 * (q + c)) / valid);
-        $("matrix").innerHTML = Array.from({ length: 100 }, (_, i) =>
-          valid ? '<i class="' + kinds[i < cut ? 0 : i < mid ? 1 : 2] + '"></i>' : "<i></i>",
-        ).join("");
+        const detail = (zh, en) => '<span class="roleDetail">' + t(zh, en) + "</span>";
+        $("leftNum").innerHTML = msg(q + c) + detail(" · 提问与纠正", " · Teacher");
+        $("rightNum").innerHTML = msg(a) + detail(" · 需求与命令", " · Executor");
+        $("legend").classList.toggle("large", amount(counts) >= 10000);
+        drawBook(share, valid);
         $("legend").innerHTML =
           counts
             .map(
               (n, i) =>
                 '<div class="metric">' +
                 dot(i) +
-                "<span>" +
+                '<span class="kind-name">' +
                 names()[i] +
                 "</span><b>" +
                 n +
@@ -772,9 +1521,13 @@
         $("empty").textContent = amount(counts)
           ? t("本期没有可计入占比的消息。", "No comparable messages in this period.")
           : t(
-              "本期没有新版记录。可查看其他时段或用 askmirror status 检查配置。",
+              "这个时段还没有消息。可切换来源或时段，或用 askmirror status 检查配置。",
               "No messages. Try a different period or source, or run askmirror status.",
             );
+        $("graph").style.setProperty(
+          "--gutter",
+          Math.max(3, String(Math.max(...Object.values(daily).map(amount))).length + 1) + "ch",
+        );
         const step = Math.max(1, Math.ceil(Math.max(...Object.values(daily).map(amount)) / 4));
         $("ticks").innerHTML = Array.from(
           { length: 5 },
@@ -784,19 +1537,42 @@
         const bars = $("bars");
         bars.replaceChildren();
         bars.className = days > 7 ? "dense" : "";
+        $("yesterday").setAttribute("aria-label", t("前一天", "Previous day"));
+        $("tomorrow").setAttribute("aria-label", t("后一天", "Next day"));
+        function moveDay(delta) {
+          const next = dates[dates.indexOf(picked) + delta];
+          if (next) inspect(next);
+        }
+        $("yesterday").onclick = () => moveDay(-1);
+        $("tomorrow").onclick = () => moveDay(1);
         function inspect(day) {
           picked = day;
           const v = daily[day];
           $("dayTitle").textContent = dayText(day);
+          $("yesterday").disabled = day === dates[0];
+          $("tomorrow").disabled = day === dates[dates.length - 1];
           $("readingRows").innerHTML = v
             .map(
               (n, i) =>
-                '<div class="row">' + dot(i) + "<span>" + names()[i] + "</span><b>" + n + "</b></div>",
+                '<div class="row">' +
+                dot(i) +
+                '<span class="kind-name">' +
+                names()[i] +
+                '</span><span class="rail" aria-hidden="true"><i class="' +
+                kinds[i] +
+                '" style="width:' +
+                (amount(v) ? (100 * n) / amount(v) : 0) +
+                '%"></i></span><b>' +
+                n +
+                "</b></div>",
             )
             .join("");
           $("readSum").innerHTML =
             "<span>" + t("当日合计", "Daily total") + "</span><b>" + amount(v) + "</b>";
-          Array.from(bars.children).forEach((b, i) => b.setAttribute("aria-pressed", dates[i] === day));
+          Array.from(bars.children).forEach((b, i) => {
+            b.setAttribute("aria-pressed", dates[i] === day);
+            b.tabIndex = dates[i] === day ? 0 : -1;
+          });
         }
         dates.forEach((d, i) => {
           const el = document.createElement("button"),
@@ -822,9 +1598,13 @@
           if (days === 7 || i % Math.ceil(days / 5) === Math.floor(days / 10))
             el.innerHTML += "<span>" + short(d) + "</span>";
           el.onclick = () => inspect(d);
+          el.onpointerenter = (e) => {
+            if (e.pointerType === "mouse" && !bars.contains(document.activeElement)) inspect(d);
+          };
           el.onkeydown = (e) => {
             const move = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0;
             if (move && dates[i + move]) {
+              e.preventDefault();
               bars.children[i + move].focus();
               inspect(dates[i + move]);
             }

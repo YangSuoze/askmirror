@@ -24,6 +24,9 @@ FILES = (
     "providers.py",
     "records.py",
     "report.html",
+    "folio-latin.woff2",
+    "folio-han.woff2",
+    "FONTS.txt",
 )
 
 

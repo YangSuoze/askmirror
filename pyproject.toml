@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "askmirror"
-version = "0.3.0"
+version = "0.4.0"
 description = "A private reflection journal for Codex and Claude Code prompts."
 readme = "README.md"
 requires-python = ">=3.9"
@@ -18,7 +18,7 @@ askmirror = "askmirror.cli:main"
 packages = ["askmirror"]
 
 [tool.setuptools.package-data]
-askmirror = ["report.html"]
+askmirror = ["report.html", "*.woff2", "FONTS.txt"]
 
 [tool.ruff]
 line-length = 100
