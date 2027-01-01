@@ -1,6 +1,6 @@
-## 问镜 0.6.0 · 查看每天的对话记录
+## 问镜 0.6.1 · 查看每天的对话记录
 
-从 Codex 和 Claude Code 本机保留的会话生成复盘。点击每日柱状图，按提问、纠正、需求、进度确认或其他分类查看消息和发送时间。每条消息只进行一次语义分类。进度确认不计入学习与委托占比。安装时可导入最近 7、30、90 天或全部历史。
+直接打开报告模板时会显示生成报告的提示。从 Codex 和 Claude Code 本机保留的会话生成复盘。点击每日柱状图，按提问、纠正、需求、进度确认或其他分类查看消息和发送时间。每条消息只进行一次语义分类。进度确认不计入学习与委托占比。安装时可导入最近 7、30、90 天或全部历史。
 
 [快速安装](https://github.com/YangSuoze/askmirror#快速开始) · [历史导入说明](https://github.com/YangSuoze/askmirror/blob/main/docs/guide.md#导入历史记录) · [English guide](https://github.com/YangSuoze/askmirror/blob/main/docs/guide.en.md#import-history)
 

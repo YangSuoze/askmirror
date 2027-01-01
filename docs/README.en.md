@@ -26,7 +26,7 @@ If Codex or Claude Code has saved conversations on this device, you can review t
 Install with [uv](https://docs.astral.sh/uv/) on macOS, Linux or Windows. No Git required.
 
 ```sh
-uv tool install https://github.com/YangSuoze/askmirror/archive/refs/tags/v0.6.0.zip
+uv tool install https://github.com/YangSuoze/askmirror/archive/refs/tags/v0.6.1.zip
 ```
 
 Upgrading with uv? Replace `uv tool install` with `uv tool install --reinstall`, then repeat step 2.

@@ -9,7 +9,7 @@
 用 [uv](https://docs.astral.sh/uv/) 安装 GitHub 上的发行包。
 
 ```sh
-uv tool install https://github.com/YangSuoze/askmirror/archive/refs/tags/v0.6.0.zip
+uv tool install https://github.com/YangSuoze/askmirror/archive/refs/tags/v0.6.1.zip
 ```
 
 已安装 Git 时，也可以直接从源码安装，执行 `uv tool install git+https://github.com/YangSuoze/askmirror.git`。

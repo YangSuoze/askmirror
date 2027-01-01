@@ -473,6 +473,9 @@
       .message-text { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.8; margin-top: 8px; }
       .message-missing { color: var(--dim); }
       .messages-empty { color: var(--dim); padding: 16px 0; }
+      .template-notice { max-width: 650px; margin: 12vh auto; line-height: 1.9; }
+      .template-notice h1 { margin-bottom: 12px; }
+      .template-notice code { display: block; margin: 18px 0; padding: 12px 16px; background: var(--wash); overflow-wrap: anywhere; }
       h2 {
         font: 700 22px/1.4 var(--serif);
         letter-spacing: 0.04em;
@@ -1299,7 +1302,14 @@
     <template id="font-licenses">__FONT_LICENSES__</template>
     <script>
       "use strict";
+      // Source templates can be opened directly, before the data placeholder is filled.
+      globalThis["__ASKMIRROR_" + "DATA__"] = null;
       const data = __ASKMIRROR_DATA__;
+      if (data === null) {
+        document.querySelector("main").innerHTML = '<div class="template-notice"><h1>这是问镜的报告模板</h1><p>请运行下面的命令，生成并打开你的复盘报告。</p><code>askmirror report --days 30</code><p>This is the report template. Run the command above to open your report.</p></div>';
+        document.querySelector("footer").style.display = "none";
+        document.querySelector(".tools").style.display = "none";
+      } else {
       const $ = (id) => document.getElementById(id);
       const kinds = ["question", "correction", "task", "status", "other"];
       let lang = data.lang,
@@ -1670,6 +1680,7 @@
           }),
       );
       render();
+      }
     </script>
   </body>
 </html>
