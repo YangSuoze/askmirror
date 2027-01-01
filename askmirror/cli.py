@@ -79,7 +79,7 @@ def example_rows(today):
     return rows
 
 
-def render_report(rows, demo, lang, days=7, messages=None):
+def render_report(rows, demo, lang, days=7, messages=None, live=False):
     from base64 import b64encode
     from importlib import resources
 
@@ -96,6 +96,7 @@ def render_report(rows, demo, lang, days=7, messages=None):
         "lang": lang,
         "rows": rows,
         "messages": messages or [],
+        "live": live,
         "time": datetime.now().strftime("%Y-%m-%d %H:%M"),
     }
     package = resources.files("askmirror")
@@ -113,6 +114,16 @@ def render_report(rows, demo, lang, days=7, messages=None):
 def report(args):
     from .integration import atomic_write
 
+    if not (args.demo or args.no_open or args.output or getattr(args, "snapshot", False)):
+        import webbrowser
+
+        from .live import launch
+
+        url = launch(records.home(), args.days, args.lang)
+        print("实时报告已启动 / Live report started")
+        if not webbrowser.open(url):
+            print(url)
+        return
     rows = example_rows(date.today()) if args.demo else records.daily(records.home())
     if args.demo:
         messages = []
@@ -259,10 +270,11 @@ def parser():
     period.add_argument("--all", dest="days", action="store_const", const=0)
     summary.add_argument("--source", choices=("all", *records.SOURCES), default="all")
     summary.add_argument("--json", action="store_true")
-    view = sub.add_parser("report", help="离线复盘 / open offline report")
+    view = sub.add_parser("report", help="实时复盘 / open live report")
     view.add_argument("--demo", action="store_true", help="synthetic data only")
     view.add_argument("--no-open", action="store_true")
     view.add_argument("--output", metavar="NEW.html")
+    view.add_argument("--snapshot", action="store_true", help="open an offline snapshot")
     view.add_argument("--lang", choices=("zh", "en"), default="zh")
     view.add_argument("--days", type=int, choices=(7, 30, 90), default=7)
     log = sub.add_parser("recent", help="最近记录 / show recent labels")
@@ -380,6 +392,12 @@ def backfill(args, profiles, days):
 
 def main():
     argv = sys.argv[1:]
+    if argv[:1] == ["_askmirror_live"]:
+        from .live import serve
+
+        config = json.load(sys.stdin)
+        serve(Path(config["folder"]), config["token"], config["days"], config["lang"])
+        return 0
     if argv[:1] == ["_askmirror_submit"]:
         # Never return prompt data, diagnostics or instructions to the host.
         # Bound the data folder to the installed archive, independent of cwd.

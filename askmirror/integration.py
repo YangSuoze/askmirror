@@ -21,6 +21,7 @@ FILES = (
     "cli.py",
     "context.py",
     "history.py",
+    "live.py",
     "integration.py",
     "providers.py",
     "records.py",

@@ -26,7 +26,7 @@
 用 [uv](https://docs.astral.sh/uv/) 安装命令行工具。macOS、Linux 和 Windows 共用以下命令，无需安装 Git。
 
 ```sh
-uv tool install https://github.com/YangSuoze/askmirror/archive/refs/tags/v0.6.1.zip
+uv tool install https://github.com/YangSuoze/askmirror/archive/refs/tags/v0.7.0.zip
 ```
 
 已用 uv 安装旧版？把上面的 `uv tool install` 换成 `uv tool install --reinstall`，再运行第 2 步。
@@ -44,7 +44,7 @@ uv tool install https://github.com/YangSuoze/askmirror/archive/refs/tags/v0.6.1.
 | Anthropic | `ANTHROPIC_API_KEY` | `askmirror install both --provider anthropic --history 7` |
 | OpenAI 兼容接口 | 地址、模型名和密钥 | [设置自定义接口](docs/guide.md#使用-api) |
 
-问镜会按原发送日期整理本机保留的消息，分类完成后自动打开离线报告。点击某一天，看看自己问了多少次、纠正了几次，又交代了多少项任务。
+问镜会按原发送日期整理本机保留的消息，分类完成后自动打开实时报告。页面打开期间，新记录会自动显示。点击某一天，看看自己问了多少次、纠正了几次，又交代了多少项任务。
 
 > **隐私与费用**　Ollama 在本机运行。使用 API 时，问镜会先显示待导入条数、预计请求量和可用的费用估算。确认后，服务商会收到历史消息原文，每条消息只发起一次分类请求，可能计费。API 默认不附带上一轮对话。想跳过导入，可用 `--history skip`。[数据与隐私](docs/guide.md#隐私与数据)
 
@@ -53,7 +53,8 @@ uv tool install https://github.com/YangSuoze/askmirror/archive/refs/tags/v0.6.1.
 重启客户端，按[启用说明](docs/guide.md#启用与验证)检查并信任钩子，之后的新消息会自动记录。没有本地历史时，发出第一条消息并等分类完成即可查看报告。
 
 ```sh
-askmirror report                       # 用最新记录打开复盘页
+askmirror report                       # 打开自动更新的本机报告
+askmirror report --snapshot            # 打开离线快照
 askmirror import both --all --dry-run  # 先看可补录多少条，不调用模型
 askmirror import both --all            # 补录全部可用历史，跳过已记录的消息
 ```

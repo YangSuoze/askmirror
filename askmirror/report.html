@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src data:; base-uri 'none'; form-action 'none'"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'"
     />
     <title>AskMirror · 问镜</title>
     <style>
@@ -1318,8 +1318,9 @@
         picked = null,
         messageKind = "all";
       const oneDay = 86400000;
-      const endTime = Date.parse(data.today);
-      const first = data.rows.length ? data.rows[0][0] : data.today;
+      let endTime = Date.parse(data.today);
+      let first = data.rows.length ? data.rows[0][0] : data.today;
+      let liveStatus = "connecting";
       const iso = (ms) => new Date(ms).toISOString().slice(0, 10);
       const amount = (v) => v.reduce((a, b) => a + b, 0);
       const t = (zh, en) => (lang === "zh" ? zh : en);
@@ -1443,11 +1444,12 @@
         $("executor").textContent = t("委托 AI 执行", "Delegating to AI");
         $("trend").textContent = t("每日消息分布", "Daily messages");
         $("hint").textContent = t("选择日期查看明细", "Select a day for details");
-        $("privacyText").textContent = t(
-          "本地快照，包含消息原文。分享前请检查内容。",
-          "Offline snapshot with message text. Check before sharing.",
-        );
-        $("snapshot").textContent = t("生成于 ", "Generated ") + data.time;
+        $("privacyText").textContent = data.live
+          ? t("本机实时报告，包含消息原文。请勿分享页面地址。", "Local live report with message text. Keep this address private.")
+          : t("本地快照，包含消息原文。分享前请检查内容。", "Offline snapshot with message text. Check before sharing.");
+        $("snapshot").textContent = data.live
+          ? (liveStatus === "connected" ? t("实时更新中", "Live updates on") : liveStatus === "connecting" ? t("正在连接…", "Connecting…") : t("连接中断，正在重试…", "Connection lost, retrying…"))
+          : t("生成于 ", "Generated ") + data.time;
         document.querySelectorAll("[data-days]").forEach((b) => {
           const n = +b.dataset.days;
           b.textContent = n + t(" 天", " days");
@@ -1680,6 +1682,48 @@
           }),
       );
       render();
+      if (data.live) {
+        let revision = null;
+        async function poll() {
+          try {
+            const response = await fetch("/api/snapshot", {
+              headers: { "X-AskMirror-Token": location.hash.slice(1), "X-AskMirror-Revision": revision || "" },
+              cache: "no-store",
+              referrerPolicy: "no-referrer",
+            });
+            if (!response.ok) throw new Error("Unavailable");
+            if (response.status === 204) {
+              if (liveStatus !== "connected") { liveStatus = "connected"; render(); }
+              return;
+            }
+            const next = await response.json();
+            const changed = next.revision !== revision;
+            const reconnected = liveStatus !== "connected";
+            if (changed) {
+              const initial = revision === null;
+              revision = next.revision;
+              data.rows = next.rows;
+              data.messages = next.messages;
+              data.today = next.today;
+              data.time = next.time;
+              endTime = Date.parse(data.today);
+              first = data.rows.length ? data.rows[0][0] : data.today;
+              if (initial && data.rows.length) {
+                const latest = data.rows.filter((row) => row[2] !== "legacy").map((row) => row[0]).slice(-1)[0];
+                const age = latest ? Math.floor((endTime - Date.parse(latest)) / oneDay) : 0;
+                if (age >= days) { offset = age; picked = null; }
+              }
+            }
+            liveStatus = "connected";
+            if (changed || reconnected) render();
+          } catch (_) {
+            if (liveStatus !== "offline") { liveStatus = "offline"; render(); }
+          } finally {
+            setTimeout(poll, 4000);
+          }
+        }
+        poll();
+      }
       }
     </script>
   </body>

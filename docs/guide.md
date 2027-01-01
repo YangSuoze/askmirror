@@ -9,7 +9,7 @@
 用 [uv](https://docs.astral.sh/uv/) 安装 GitHub 上的发行包。
 
 ```sh
-uv tool install https://github.com/YangSuoze/askmirror/archive/refs/tags/v0.6.1.zip
+uv tool install https://github.com/YangSuoze/askmirror/archive/refs/tags/v0.7.0.zip
 ```
 
 已安装 Git 时，也可以直接从源码安装，执行 `uv tool install git+https://github.com/YangSuoze/askmirror.git`。
@@ -94,7 +94,7 @@ askmirror import both --all --provider ollama --no-open
 
 1. 重启客户端。Codex CLI 输入 `/hooks`，桌面版可在设置的 Hooks 页查看。审核并信任指向 `askmirror.pyz` 的 `UserPromptSubmit` 命令。Claude Code 请在已信任的工作目录开启新会话，可用 `/hooks` 查看配置。
 2. 发一条消息，例如“为什么要用索引？”。等后台推理结束后，运行 `askmirror recent`，确认最新记录显示对应客户端和“提问”。
-3. 运行 `askmirror report` 打开本地报告。选择 7、30、90 天，切换客户端或点选某一天。报告是生成时的快照，重新运行命令可更新。
+3. 运行 `askmirror report` 打开本地报告。选择 7、30、90 天，切换客户端或点选某一天。实时报告打开期间会自动更新，无需重新运行命令。
 
 ## 读懂报告
 
@@ -111,7 +111,8 @@ askmirror status                       # 检查钩子配置、模型设置和最
 askmirror stats                        # 最近 7 个自然日，含今天
 askmirror stats --days 30 --source codex
 askmirror stats --all --json
-askmirror report                       # 打开自己的复盘报告
+askmirror report                       # 打开自动更新的实时报告
+askmirror report --snapshot            # 生成并打开离线快照
 askmirror report --no-open             # 只生成文件
 askmirror classify --source codex "能帮我加个测试吗？"  # 使用 Codex 配置，不写入记录
 askmirror recent --limit 5             # 按发送时间查看最近几条
@@ -157,7 +158,8 @@ askmirror classify "我们定的是 8080。" --previous "按你要求，我已�
 - 本地模式直接连接 `127.0.0.1` 上的 Ollama，默认端口 11434。分类前先用模型名称检查模型是否运行在本机，这一步不发送对话内容。用 `askmirror install codex --provider ollama --model 模型名 --port 端口号` 指定已下载的本地指令模型。Ollama 上下文窗口为 8192 tokens。所有模式下，任一输入的对话数据超过 6800 字节就计入其他，避免无声截断。
 - 两个客户端分别使用 `~/.askmirror/model-codex.json` 和 `~/.askmirror/model-claude.json`。尚未单独配置时兼容旧的本机 `model.json`。只保存密钥变量名，API 请求不跟随重定向。服务失败时不更换服务商，也不靠关键词补判。试分类可从标准输入传入文本，避免写入 shell 历史。
 - SQLite 库 `~/.askmirror/events.sqlite3` 保存自增编号、带时区的时间、来源、标签、判断方式或失败原因、是否有上文。去重另存由消息标识或会话与时间等元数据计算的摘要，实时钩子还会按记录编号生成会话匹配标记。不会保存原文、模型回复、会话 ID、项目路径或原文哈希。按提交时的本地日期统计，可用 `ASKMIRROR_HOME` 指定专用目录。
-- `report.html` 内嵌图形和字体，不请求外部资源。文件包含所有日期和来源的按日汇总，以及能从本机会话匹配到的消息原文和发送时间，筛选只影响显示。分享前请检查原文及敏感信息。`demo.html` 完全使用模拟数据。
+- 实时报告由本机服务提供，只监听 127.0.0.1，页面通过随机凭据读取数据。请勿分享实时页面地址。打开期间页面会自动更新；浏览器关闭后长时间无访问的服务会退出，重新打开可执行 `askmirror report`。
+- 离线 `report.html` 内嵌图形和字体，不请求外部资源。文件包含所有日期和来源的按日汇总，以及能从本机会话匹配到的消息原文和发送时间，筛选只影响显示。分享前请检查原文及敏感信息。`demo.html` 完全使用模拟数据。
 - 默认合并 `~/.codex/hooks.json` 与 `~/.claude/settings.json`，支持 `CODEX_HOME` 和 `CLAUDE_CONFIG_DIR`。安装器会保留其他设置和钩子，按标准 JSON 重新排版，遇到无效 JSON、重复键或配置文件符号链接时停止。不会自动授予信任。
 - 钩子默认以异步方式运行，静默退出，不向模型注入内容。统计的是客户端触发的文本提交，包括随后被取消、被拦截或请求失败的提交。重发会再计一次。自动化工具触发的同类事件也可能计入。图片单独发送、客户端未触发钩子、受管理策略限制、数据库写入失败等场景可能漏记。一次性命令如果立即退出，可能在异步钩子写入前就结束，导致漏记或停在“尚未完成”。常用短会话时可以执行 `askmirror install codex --wait` 或 `askmirror install claude --wait`。该客户端之后每次提交都会等分类结束，服务较慢时会增加等待时间。用 `--no-wait` 恢复异步，变更后重启客户端并检查钩子信任状态。
 - 只覆盖支持该事件的本地客户端。远程主机、容器或 WSL 需要在实际运行客户端的环境里安装。参考 [Codex Hooks](https://developers.openai.com/codex/hooks/) 和 [Claude Code Hooks](https://code.claude.com/docs/en/hooks#userpromptsubmit)。

@@ -9,7 +9,7 @@
 Install the CLI from the release wheel with [uv](https://docs.astral.sh/uv/).
 
 ```sh
-uv tool install https://github.com/YangSuoze/askmirror/archive/refs/tags/v0.6.1.zip
+uv tool install https://github.com/YangSuoze/askmirror/archive/refs/tags/v0.7.0.zip
 ```
 
 With Git installed, you can also install from source using `uv tool install git+https://github.com/YangSuoze/askmirror.git`.
@@ -87,7 +87,7 @@ askmirror status
 
 The open book shows the balance between learning and delegating. Denser pages indicate a higher share. Choose a bar, tap the arrows next to the daily breakdown or use the arrow keys to inspect a day. Switch languages or toggle night mode in the header.
 
-The HTML snapshot includes daily totals by client for the entire local journal. Use its filters to explore 7, 30 or 90 days. Regenerate to see newer data.
+The live report updates automatically while open. Its local server listens only on 127.0.0.1 and uses a random access token. Keep the page address private. Run `askmirror report --snapshot` to open an offline HTML snapshot instead. Snapshots do not update automatically.
 
 | Example | Label | Role |
 | --- | --- | --- |
