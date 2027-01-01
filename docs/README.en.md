@@ -7,11 +7,11 @@
   <a href="../README.md">中文</a>
 </p>
 
-**AI fixed the bug. Could I find the cause myself next time?**
+**What’s clearer to me after a chat with AI?**
 
-![On the left, a developer sends instructions and checks off tasks. On the right, he asks why, compares two outcomes and sketches the reasoning in a notebook.](reflection.jpg)
+![On the left, someone gives AI instructions and checks off tasks. On the right, the same person asks why, compares two outcomes and sketches their thinking in a notebook.](reflection.jpg)
 
-Follow “fix this” with “why does that work?” Test the fix, then try explaining it in your own words.
+Try putting the answer in your own words. Wherever you get stuck, you’ve found your next question.
 
 **AskMirror** helps you reflect on your week with Codex and Claude Code. See how often you asked a question, corrected an answer or handed off a task.
 
