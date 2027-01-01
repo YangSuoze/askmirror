@@ -1,4 +1,4 @@
-"""The journal deliberately has no free-text column or conversation ID."""
+"""Private SQLite journal. No conversation text, session ID or file path columns."""
 
 import os
 import sqlite3
@@ -6,7 +6,7 @@ from contextlib import contextmanager
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
-from .classifier import LABELS
+from .classifier import ALL_LABELS, LABELS, REASONS
 
 SOURCES = {"codex": "Codex", "claude": "Claude Code"}
 
@@ -17,6 +17,37 @@ def home() -> Path:
     )
 
 
+def _initialize(conn):
+    if conn.execute("PRAGMA user_version").fetchone()[0] == 2:
+        return
+    conn.execute("BEGIN IMMEDIATE")
+    version = conn.execute("PRAGMA user_version").fetchone()[0]
+    if version == 2:
+        return
+    if version != 0:
+        raise ValueError("Unsupported AskMirror database version.")
+    old = conn.execute("PRAGMA table_info(events)").fetchall()
+    if old:
+        if [r[1] for r in old] != ["id", "at", "source", "label", "edited"]:
+            raise ValueError("Unknown AskMirror table. Aborting upgrade.")
+        conn.execute("ALTER TABLE events RENAME TO events_v1")
+    conn.execute(f"""
+        CREATE TABLE events (
+            id INTEGER PRIMARY KEY,
+            at TEXT NOT NULL,
+            source TEXT NOT NULL CHECK(source IN ('codex','claude')),
+            label TEXT NOT NULL CHECK(label IN {ALL_LABELS}),
+            method TEXT NOT NULL CHECK(method IN {tuple(REASONS)}),
+            contextual INTEGER NOT NULL DEFAULT 0 CHECK(contextual IN (0,1))
+        )""")
+    if old:
+        conn.execute("""INSERT INTO events(id,at,source,label,method)
+                       SELECT id,at,source,label,CASE edited WHEN 1 THEN 'manual' ELSE 'legacy' END
+                       FROM events_v1""")
+        conn.execute("DROP TABLE events_v1")
+    conn.execute("PRAGMA user_version=2")
+
+
 @contextmanager
 def database(folder: Path):
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -25,54 +56,61 @@ def database(folder: Path):
         raise ValueError("Refusing to open a symlink as the journal.")
     if not path.exists():
         path.touch(mode=0o600, exist_ok=True)
-    conn = sqlite3.connect(str(path), timeout=0.8)
+    conn = sqlite3.connect(str(path), timeout=1.5)
     try:
         with conn:
-            conn.execute("""
-                CREATE TABLE IF NOT EXISTS events (
-                    id INTEGER PRIMARY KEY,
-                    at TEXT NOT NULL,
-                    source TEXT NOT NULL CHECK(source IN ('codex','claude')),
-                    label TEXT NOT NULL CHECK(label IN ('question','correction','task','other')),
-                    edited INTEGER NOT NULL DEFAULT 0 CHECK(edited IN (0,1))
-                )""")
+            _initialize(conn)
             yield conn
     finally:
         conn.close()
 
 
-def record(folder: Path, source: str, label: str):
+def record(folder, source, label="review", method="processing"):
     timestamp = datetime.now().astimezone().isoformat(timespec="seconds")
     with database(folder) as conn:
+        return conn.execute(
+            "INSERT INTO events(at,source,label,method) VALUES (?,?,?,?)",
+            (timestamp, source, label, method),
+        ).lastrowid
+
+
+def complete(folder, event_id, decision, contextual):
+    # A manual edit made while inference is in flight always wins.
+    with database(folder) as conn:
         conn.execute(
-            "INSERT INTO events(at,source,label) VALUES (?,?,?)", (timestamp, source, label)
+            """UPDATE events SET label=?,method=?,contextual=?
+                       WHERE id=? AND method='processing'""",
+            (decision.label, decision.reason, int(contextual), event_id),
         )
 
 
-def relabel(folder: Path, event_id: int, label: str):
+def relabel(folder, event_id, label):
+    if label not in LABELS:
+        raise ValueError("Invalid label")
     with database(folder) as conn:
         if not conn.execute(
-            "UPDATE events SET label=?, edited=1 WHERE id=?", (label, event_id)
+            "UPDATE events SET label=?, method='manual' WHERE id=?", (label, event_id)
         ).rowcount:
             raise ValueError(f"No such event / 找不到记录 #{event_id}")
 
 
-def recent(folder: Path, limit: int):
+def recent(folder, limit, review=False):
     with database(folder) as conn:
         return conn.execute(
-            "SELECT id,at,source,label,edited FROM events ORDER BY id DESC LIMIT ?", (limit,)
+            """SELECT id,at,source,label,method,contextual FROM events
+                             WHERE (?=0 OR label='review') ORDER BY id DESC LIMIT ?""",
+            (int(review), limit),
         ).fetchall()
 
 
 def daily(folder: Path, days=0, source="all"):
-    """Group by the calendar date at submission, even across time zone changes."""
     today = date.today()
     start = (today - timedelta(days=days - 1)).isoformat() if days else ""
     with database(folder) as conn:
         rows = conn.execute(
             """
-            SELECT substr(at,1,10),source,label,count(*) FROM events
-            WHERE at >= ? AND substr(at,1,10) <= ? AND (?='all' OR source=?)
+            SELECT substr(at,1,10),source,CASE WHEN method='legacy' THEN 'legacy' ELSE label END,count(*)
+            FROM events WHERE at >= ? AND substr(at,1,10) <= ? AND (?='all' OR source=?)
             GROUP BY 1,2,3 ORDER BY 1,2""",
             (start, today.isoformat(), source, source),
         )
@@ -80,14 +118,19 @@ def daily(folder: Path, days=0, source="all"):
 
 
 def summarize(rows):
-    counts = dict.fromkeys(LABELS, 0)
+    counts = dict.fromkeys(ALL_LABELS, 0)
+    excluded = 0
     for _, _, label, count in rows:
-        counts[label] += count
+        if label == "legacy":
+            excluded += count
+        else:
+            counts[label] += count
     teacher = counts["question"] + counts["correction"]
     classified = teacher + counts["task"]
     return {
         **counts,
         "total": sum(counts.values()),
+        "legacy_excluded": excluded,
         "classified": classified,
         "teacher": teacher,
         "executor": counts["task"],

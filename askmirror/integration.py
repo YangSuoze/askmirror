@@ -19,6 +19,7 @@ FILES = (
     "__main__.py",
     "classifier.py",
     "cli.py",
+    "context.py",
     "integration.py",
     "records.py",
     "report.html",
@@ -72,7 +73,7 @@ def handler(source):
         command = f'"{exe.as_posix()}" -I "{runtime.as_posix()}" _askmirror_submit {source}'
     else:
         command = shlex.join([str(exe), "-I", str(runtime), "_askmirror_submit", source])
-    result = {"type": "command", "command": command, "timeout": 3}
+    result = {"type": "command", "command": command, "async": True, "timeout": 145}
     if os.name == "nt" and source == "codex":
         # A simple absolute executable name is valid in both cmd and PowerShell.
         if all(c.isalnum() or c in "_.:/-" for c in exe.as_posix()):
@@ -157,7 +158,7 @@ def _change(doc, groups, source, install):
     return None
 
 
-def configure(action: str, target: str, dry_run=False):
+def configure(action: str, target: str, dry_run=False, settings=None):
     install = action == "install"
     sources = list(SOURCES) if target == "both" else [target]
     changes = []
@@ -182,6 +183,8 @@ def configure(action: str, target: str, dry_run=False):
         for source in sources:
             print(handler(source)["command"])
     if not dry_run and install:
+        if settings is not None:
+            atomic_write(home() / "model.json", settings.dump())
         runtime = home() / RUNTIME
         content = build_archive()
         if runtime.is_symlink() or not runtime.is_file() or runtime.read_bytes() != content:

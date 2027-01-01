@@ -241,6 +241,15 @@
       .other {
         --color: var(--o);
       }
+      .review {
+        --color: #b58b28;
+      }
+      #quality {
+        color: var(--dim);
+        padding: 0 0 19px;
+        font-size: 13px;
+        line-height: 1.65;
+      }
       #matrix i[class],
       .dot,
       .stack i {
@@ -250,7 +259,7 @@
         border-top: 1px solid var(--line);
         padding: 22px 0;
         display: grid;
-        grid-template-columns: repeat(4, 1fr) auto;
+        grid-template-columns: repeat(5, 1fr) auto;
         gap: 14px;
       }
       .metric {
@@ -415,13 +424,13 @@
         border-top: 1px solid var(--line);
         font-size: 12px;
       }
-      @media (max-width: 850px) {
+      @media (max-width: 960px) {
         .legend {
-          grid-template-columns: repeat(4, 1fr);
+          grid-template-columns: repeat(3, 1fr);
         }
         .total {
-          grid-column: 1/-1;
-          justify-content: flex-end;
+          grid-column: auto;
+          justify-content: flex-start;
           border: 0;
           padding: 0;
         }
@@ -505,8 +514,8 @@
           font-size: 13px;
         }
         .total {
-          border-top: 1px solid var(--line);
-          padding-top: 8px;
+          border-top: 0;
+          padding-top: 0;
         }
         .details {
           display: block;
@@ -599,6 +608,7 @@
           </div>
         </div>
         <div class="legend" id="legend"></div>
+        <p id="quality"></p>
         <p id="empty" hidden></p>
       </section>
       <section class="details">
@@ -631,7 +641,7 @@
       "use strict";
       const data = __ASKMIRROR_DATA__;
       const $ = (id) => document.getElementById(id);
-      const kinds = ["question", "correction", "task", "other"];
+      const kinds = ["question", "correction", "task", "other", "review"];
       let lang = data.lang,
         days = 7,
         offset = 0,
@@ -652,7 +662,10 @@
           timeZone: "UTC",
         });
       const names = () =>
-        t(["提问", "纠正", "需求/命令", "其他"], ["Questions", "Corrections", "Tasks", "Other"]);
+        t(
+          ["提问", "纠正", "需求/命令", "其他", "待复核"],
+          ["Questions", "Corrections", "Tasks", "Other", "Review"],
+        );
       const dot = (i) => '<i class="dot ' + kinds[i] + '"></i>';
       function render() {
         document.documentElement.lang = t("zh-CN", "en");
@@ -668,8 +681,8 @@
         $("hint").textContent = t("选择日期查看明细", "Select a day for details");
         $("method").textContent = t("这些数字怎么算？", "How are these numbers calculated?");
         $("explain").textContent = t(
-          "每条消息只计一次。提问和纠正归入老师，需求和命令归入执行者。两个占比都排除了其他消息。每个气泡约占 1%，小类可能因取整而不显示。规则只能推测意图，不能衡量学习成效。可用 askmirror recent 和 askmirror label 修正误判。",
-          "Each submission counts once. Questions and corrections count toward teacher, tasks toward executor. Both shares exclude Other. Each bubble represents about 1%, so small groups may round to zero. Labels estimate intent, not learning outcomes. Use askmirror recent and askmirror label to fix mistakes.",
+          "每条消息只计一次。提问和纠正归入老师，需求和命令归入执行者。其他与待复核都不计入两个占比。每个气泡约占 1%，小类可能因取整而不显示。本机模型分别判断意图与期待结果，有分歧时再做一次判断。至少两次给出相同的明确标签才会自动归类，其余留待复核。占比不能衡量学习成效。可用 askmirror recent 和 askmirror label 修正误判。",
+          "Each submission counts once. Questions and corrections count toward teacher, tasks toward executor. Both shares exclude Other and Review. Two matching labels are required, with a third pass if the first two disagree. Each bubble represents about 1%, so small groups may round to zero. Labels estimate intent, not learning outcomes. Use askmirror recent and askmirror label to fix mistakes.",
         );
         $("privacy").textContent = t(
           "本地快照，仅含按日汇总的次数",
@@ -689,11 +702,17 @@
         $("prev").setAttribute("aria-label", t("上一时段", "Previous period"));
         $("next").setAttribute("aria-label", t("下一时段", "Next period"));
         const filter = $("source").value;
-        const daily = Object.fromEntries(dates.map((d) => [d, [0, 0, 0, 0]]));
-        const counts = [0, 0, 0, 0];
+        const daily = Object.fromEntries(dates.map((d) => [d, kinds.map(() => 0)]));
+        const counts = kinds.map(() => 0);
+        let excluded = 0;
         for (const [day, src, label, n] of data.rows) {
           if (!daily[day] || (filter !== "all" && src !== filter)) continue;
+          if (label === "legacy") {
+            excluded += n;
+            continue;
+          }
           const k = kinds.indexOf(label);
+          if (k < 0) continue;
           daily[day][k] += n;
           counts[k] += n;
         }
@@ -728,11 +747,32 @@
           "</span><b>" +
           amount(counts) +
           "</b></div>";
+        const notes = [];
+        if (amount(counts))
+          notes.push(
+            t(
+              "占比按 " + valid + " 条提问、纠正和需求计算。",
+              "Shares use " + valid + " questions, corrections and tasks.",
+            ),
+          );
+        if (counts[4])
+          notes.push(
+            t(
+              "用 askmirror recent --review 查看 " + counts[4] + " 条待复核记录。",
+              "Use askmirror recent --review to inspect " + counts[4] + " unresolved entries.",
+            ),
+          );
+        if (excluded)
+          notes.push(
+            t("已单独保留 " + excluded + " 条旧版自动分类。", excluded + " legacy labels excluded."),
+          );
+        $("quality").textContent = notes.join(" ");
+        $("quality").hidden = !notes.length;
         $("empty").hidden = !!valid;
         $("empty").textContent = amount(counts)
-          ? t("本期只有其他消息，暂不计算占比。", "Only Other messages in this period.")
+          ? t("本期没有可计入占比的消息。", "No comparable messages in this period.")
           : t(
-              "本期没有记录。试试其他时段或来源，首次使用请用 askmirror status 检查配置。",
+              "本期没有新版记录。可查看其他时段或用 askmirror status 检查配置。",
               "No messages. Try a different period or source, or run askmirror status.",
             );
         const step = Math.max(1, Math.ceil(Math.max(...Object.values(daily).map(amount)) / 4));
